@@ -1,0 +1,8 @@
+{
+  "name": "photo-price-simulator",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "BIZ-003 사진작품 자율가격 참고 시뮬레이터 (정적 GitHub Pages 배포본)",
+  "license": "UNLICENSED"
+}
