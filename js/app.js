@@ -194,6 +194,7 @@ function paintResult(result) {
   document.getElementById('result-panel').classList.remove('is-invalid');
   document.getElementById('result-size').textContent = `${size.width}×${size.height} in`;
   document.getElementById('result-price').textContent = plain(result.priceDisplay);
+  document.querySelector('.result-price .won').textContent = '원';
   document.getElementById('result-sub').textContent =
     `${size.width}×${size.height}in · ${size.areaIn2.toLocaleString('ko-KR')} in² (${Math.round(size.areaCm2).toLocaleString('ko-KR')} cm²) · 경력 ${result.appliedScore}점`
     + (result.excluded.length ? ` (선택 ${result.rawScore}점 중 ${result.rawScore - result.appliedScore}점 제외)` : '');
@@ -305,7 +306,8 @@ function paintInvalid(error) {
   const detail = error.detail || error.code;
   document.getElementById('result-panel').classList.add('is-invalid');
   document.getElementById('result-size').textContent = '—';
-  document.getElementById('result-price').textContent = '—';
+  document.getElementById('result-price').textContent = '계산 불가';
+  document.querySelector('.result-price .won').textContent = '';
   document.getElementById('result-sub').textContent = `계산 불가 — ${detail}`;
   document.getElementById('cmp-legacy').textContent = '—';
   document.getElementById('cmp-now-value').textContent = '—';
