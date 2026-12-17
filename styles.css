@@ -56,6 +56,10 @@ p { margin: 0; }
   background: var(--accent-dark); color: #fff; font-size: 0.72rem; font-weight: 700;
   letter-spacing: 0.04em; padding: 3px 9px; border-radius: 999px;
 }
+.subtitle {
+  margin-top: 5px; color: #8a7a68; font-size: 0.88rem; font-weight: 600;
+  letter-spacing: 0.12em;
+}
 .lead { margin-top: 8px; color: var(--muted); font-size: 0.94rem; max-width: 62ch; }
 .lead strong { color: var(--ink); }
 .badge-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
