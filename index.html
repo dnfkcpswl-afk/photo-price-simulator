@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>사진작품 가격산정 프로세스 (v2.1) · Photography Pricing Process | MOKDONG AI &amp; CO.</title>
 <meta name="description" content="사진작가의 경력·규격·에디션·난이도를 눌러 창작 가치의 참고가격을 가늠해 보는 시뮬레이터입니다. 공인 가격이 아니며 제작 실비는 포함하지 않습니다.">
-<meta name="theme-color" content="#e8762c">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23e8762c'/%3E%3Ctext x='32' y='45' font-size='34' text-anchor='middle' fill='%23fff' font-family='sans-serif'%3E%E2%82%A9%3C/text%3E%3C/svg%3E">
+<meta name="theme-color" content="#0f1216">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f1216'/%3E%3Ctext x='32' y='46' font-size='34' text-anchor='middle' fill='%23fff' font-family='sans-serif'%3E%E2%82%A9%3C/text%3E%3C/svg%3E">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="MOKDONG AI &amp; CO.">
 <meta property="og:title" content="사진작품 가격산정 프로세스 (v2.1) · Photography Pricing Process | MOKDONG AI &amp; CO.">
@@ -16,102 +16,225 @@
 <body>
 <a class="skip-link" href="#app">본문으로 바로가기</a>
 
+<!-- 아이콘 심볼(외부 요청 0건 · 인라인 SVG 스프라이트) -->
+<svg class="sprite" aria-hidden="true" focusable="false" width="0" height="0">
+  <defs>
+    <symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 8h3l1.4-2h7.2L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13.5" r="3.4"/></symbol>
+    <symbol id="i-trophy" viewBox="0 0 24 24"><path d="M8 4h8v4.5a4 4 0 0 1-8 0V4Z"/><path d="M8 5H5v2a3 3 0 0 0 3 3M16 5h3v2a3 3 0 0 1-3 3"/><path d="M12 12.5V16M9 20h6M10 16h4l.6 4H9.4l.6-4Z"/></symbol>
+    <symbol id="i-cap" viewBox="0 0 24 24"><path d="M2.5 9 12 4.5 21.5 9 12 13.5 2.5 9Z"/><path d="M6.5 11v4.2c0 1.3 2.5 2.6 5.5 2.6s5.5-1.3 5.5-2.6V11"/><path d="M21.5 9v5"/></symbol>
+    <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 3 8 4.2-8 4.2-8-4.2L12 3Z"/><path d="m4 12 8 4.2 8-4.2"/><path d="m4 16.8 8 4.2 8-4.2"/></symbol>
+    <symbol id="i-gauge" viewBox="0 0 24 24"><path d="M4 17.5a8 8 0 1 1 16 0"/><path d="m12 17.5 4.2-5.2"/><circle cx="12" cy="17.5" r="1.4"/></symbol>
+    <symbol id="i-ruler" viewBox="0 0 24 24"><path d="M3.5 15.2 15.2 3.5l5.3 5.3L8.8 20.5 3.5 15.2Z"/><path d="m7 14 1.8 1.8M10 11l1.8 1.8M13 8l1.8 1.8M16 5l1.8 1.8"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.6 4.5L19 7"/></symbol>
+    <symbol id="i-print" viewBox="0 0 24 24"><path d="M7 8V4h10v4"/><path d="M7 17H5a1 1 0 0 1-1-1v-6a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1h-2"/><path d="M7 14h10v6H7z"/></symbol>
+    <symbol id="i-reset" viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2.2-5.1"/><path d="M20 4v5h-5"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v6M12 7.6v.6"/></symbol>
+  </defs>
+</svg>
+
 <header class="site-head">
+  <svg class="head-scape" viewBox="0 0 1600 520" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false">
+    <defs>
+      <linearGradient id="ridge-far" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#5a636f"/><stop offset=".55" stop-color="#3a4048"/><stop offset="1" stop-color="#252a31"/>
+      </linearGradient>
+      <linearGradient id="ridge-mid" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#2c323a"/><stop offset="1" stop-color="#12151a"/>
+      </linearGradient>
+      <linearGradient id="ridge-near" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#171b21"/><stop offset="1" stop-color="#0a0c0f"/>
+      </linearGradient>
+      <radialGradient id="peak-glow" cx=".5" cy=".5" r=".5">
+        <stop offset="0" stop-color="#ffffff" stop-opacity=".26"/>
+        <stop offset=".55" stop-color="#ffffff" stop-opacity=".07"/>
+        <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+      </radialGradient>
+    </defs>
+    <ellipse cx="1060" cy="170" rx="520" ry="250" fill="url(#peak-glow)"/>
+    <path fill="url(#ridge-far)" d="M0 349 L16 341 32 335 48 329 64 324 80 320 96 317 112 315 128 314 144 312 160 311 176 309 192 307 208 305 224 303 240 301 256 300 272 300 288 301 304 303 320 305 336 308 352 312 368 316 384 320 400 323 416 326 432 329 448 331 464 323 480 316 496 309 512 303 528 298 544 294 560 290 576 288 592 286 608 284 624 282 640 280 656 277 672 274 688 271 704 269 720 269 736 269 752 267 768 257 784 249 800 241 816 233 832 226 848 219 864 212 880 205 896 197 912 190 928 182 944 175 960 169 976 164 992 159 1008 156 1024 154 1040 153 1056 153 1072 157 1088 160 1104 164 1120 168 1136 172 1152 175 1168 179 1184 183 1200 189 1216 195 1232 202 1248 210 1264 219 1280 229 1296 239 1312 237 1328 236 1344 236 1360 236 1376 237 1392 238 1408 240 1424 243 1440 247 1456 251 1472 257 1488 264 1504 269 1520 265 1536 263 1552 261 1568 261 1584 262 1600 264 L1600 520 L0 520 Z"/>
+    <path fill="url(#ridge-mid)" d="M0 430 L16 428 32 426 48 422 64 415 80 410 96 406 112 401 128 397 144 393 160 388 176 382 192 377 208 373 224 369 240 367 256 366 272 365 288 365 304 366 320 366 336 367 352 367 368 367 384 368 400 371 416 374 432 379 448 380 464 375 480 370 496 365 512 360 528 354 544 348 560 342 576 338 592 334 608 332 624 331 640 331 656 333 672 335 688 337 704 339 720 341 736 344 752 336 768 327 784 319 800 312 816 306 832 300 848 294 864 288 880 282 896 274 912 267 928 260 944 253 960 248 976 243 992 241 1008 239 1024 237 1040 238 1056 240 1072 242 1088 245 1104 247 1120 251 1136 257 1152 263 1168 271 1184 280 1200 289 1216 297 1232 306 1248 313 1264 320 1280 326 1296 333 1312 335 1328 330 1344 327 1360 324 1376 323 1392 322 1408 321 1424 321 1440 321 1456 321 1472 322 1488 325 1504 328 1520 334 1536 340 1552 347 1568 347 1584 344 1600 343 L1600 520 L0 520 Z" opacity=".95"/>
+    <path fill="url(#ridge-near)" d="M0 478 L16 473 32 469 48 466 64 465 80 464 96 464 112 463 128 462 144 460 160 458 176 457 192 458 208 459 224 462 240 464 256 465 272 465 288 465 304 465 320 467 336 465 352 463 368 461 384 459 400 457 416 454 432 450 448 446 464 442 480 440 496 439 512 439 528 438 544 438 560 436 576 435 592 434 608 435 624 437 640 440 656 444 672 448 688 452 704 454 720 456 736 457 752 460 768 463 784 465 800 461 816 457 832 452 848 447 864 441 880 436 896 432 912 428 928 426 944 425 960 423 976 421 992 417 1008 413 1024 408 1040 405 1056 403 1072 402 1088 403 1104 405 1120 407 1136 408 1152 409 1168 410 1184 412 1200 415 1216 419 1232 424 1248 429 1264 433 1280 435 1296 437 1312 439 1328 441 1344 437 1360 435 1376 434 1392 433 1408 432 1424 431 1440 430 1456 428 1472 428 1488 429 1504 432 1520 435 1536 439 1552 442 1568 445 1584 447 1600 449 L1600 520 L0 520 Z"/>
+  </svg>
+  <div class="head-grain" aria-hidden="true"></div>
   <div class="head-inner">
-    <p class="brand">MOKDONG AI &amp; CO. <span aria-hidden="true">·</span> BIZ-003</p>
-    <h1>사진작품 가격산정 프로세스 <span class="version-tag" id="version-badge" title="현재 버전">v2.1</span></h1>
-    <p class="subtitle" lang="en">Photography Pricing Process</p>
-    <p class="lead">경력·규격·에디션·난이도를 눌러 보면 창작 가치의 <strong>참고가격</strong>이 바로 계산됩니다. 해당하는 항목의 버튼을 누르시면 상단 가격에 실시간으로 반영됩니다.</p>
-    <p class="badge-row"><span class="badge">정책 최종 승인 전 · 참고용 시뮬레이터</span><span class="badge badge-quiet">제작 실비(인화·액자·운송) 별도</span></p>
+    <div class="head-top">
+      <p class="brand">
+        <span class="brand-mark" aria-hidden="true">₩</span>
+        <span class="brand-name">MOKDONG AI &amp; CO.</span>
+        <span class="brand-sep" aria-hidden="true">·</span>
+        <span class="brand-code">BIZ-003</span>
+      </p>
+      <nav class="head-utils" aria-label="화면 도구">
+        <a class="head-link" href="#guide">이용안내</a>
+        <a class="head-link" href="#breakdown">산정기준</a>
+        <a class="head-link" href="#glossary">용어설명</a>
+        <button class="util-btn util-btn-light" id="print-btn" type="button">
+          <svg class="ico" aria-hidden="true" focusable="false"><use href="#i-print"/></svg>결과 인쇄
+        </button>
+        <button class="util-btn util-btn-dark" id="reset-btn" type="button">
+          초기화<svg class="ico" aria-hidden="true" focusable="false"><use href="#i-reset"/></svg>
+        </button>
+      </nav>
+    </div>
+    <div class="head-title">
+      <h1>사진작품 가격산정 프로세스 <span class="version-tag" id="version-badge" title="현재 버전">v2.1</span></h1>
+      <p class="subtitle" lang="en">Photography Pricing Process</p>
+      <p class="lead">경력과 작품의 특성에 따라 창작 가치를 합리적으로 가늠해 보는 화면입니다. 해당하는 항목의 버튼을 누르시면 오른쪽 ‘사진작품 참고가격’에 실시간으로 반영됩니다.</p>
+    </div>
   </div>
 </header>
 
+<nav class="steps" aria-label="가격 산정 단계">
+  <ol class="step-list">
+    <li><a class="step" href="#panel-career"><span class="step-num">1</span>경력 선택</a></li>
+    <li class="step-sep" aria-hidden="true">›</li>
+    <li><a class="step" href="#panel-size"><span class="step-num">2</span>작품 규격</a></li>
+    <li class="step-sep" aria-hidden="true">›</li>
+    <li><a class="step" href="#panel-edition"><span class="step-num">3</span>에디션</a></li>
+    <li class="step-sep" aria-hidden="true">›</li>
+    <li><a class="step" href="#panel-difficulty"><span class="step-num">4</span>난이도</a></li>
+  </ol>
+  <a class="step-done" href="#result-panel">
+    <svg class="ico" aria-hidden="true" focusable="false"><use href="#i-check"/></svg>가격 산정 완료
+  </a>
+</nav>
+
 <main id="app">
-  <div class="toolbar">
-    <button type="button" class="ghost-btn" id="reset-btn">모두 초기화</button>
-  </div>
-
   <div class="layout">
-    <div class="col-controls">
-      <section class="panel" aria-labelledby="size-h">
-        <div class="panel-head">
-          <h2 id="size-h"><span class="step-no">1</span> 규격</h2>
-          <span class="panel-note">17종 · inch / cm</span>
-        </div>
-        <div class="size-grid" id="size-grid" role="group" aria-label="작품 규격 선택"></div>
-        <p class="hint">가로×세로 inch 기준입니다. 20×24in(480 in²)를 기준으로 면적 비례로 환산했습니다.</p>
-      </section>
 
-      <section class="panel" aria-labelledby="career-h">
+    <!-- 1 경력 선택 -->
+    <div class="col col-left">
+      <section class="panel" id="panel-career" tabindex="-1" aria-labelledby="career-h">
         <div class="panel-head">
-          <h2 id="career-h"><span class="step-no">2</span> 경력</h2>
-          <span class="panel-note" id="career-count">0 / 40개</span>
+          <h2 id="career-h"><span class="step-no">1</span>경력 선택</h2>
+          <span class="panel-note"><span id="career-meta">3개 부문 40개 항목</span> · <span id="career-count">0 / 40개</span></span>
         </div>
-        <p class="hint" id="career-hint">3개 부문 40개 항목입니다. 같은 그룹(회색 칩)은 배점이 가장 높은 1개만 점수에 반영되고, 나머지는 체크를 유지한 채 점수에서 제외됩니다.</p>
+        <p class="hint" id="career-hint">해당하는 항목을 눌러 주세요. 같은 그룹(회색 칩)은 배점이 가장 높은 1개만 점수에 반영되고, 나머지는 체크를 유지한 채 점수에서 제외됩니다.</p>
         <div id="career-root" class="career-root"></div>
         <p class="notice" id="notice" role="status" aria-live="polite"></p>
       </section>
+    </div>
 
-      <section class="panel" aria-labelledby="edition-h">
+    <!-- 2 규격 · 3 에디션 · 4 난이도 -->
+    <div class="col col-mid">
+      <section class="panel" id="panel-size" tabindex="-1" aria-labelledby="size-h">
         <div class="panel-head">
-          <h2 id="edition-h"><span class="step-no">3</span> 에디션</h2>
-          <span class="panel-note" id="edition-note"></span>
+          <h2 id="size-h"><span class="step-no">2</span>작품 규격</h2>
+          <span class="panel-note">17종</span>
         </div>
-        <div class="chip-row" id="edition-row" role="group" aria-label="에디션 수량 선택"></div>
+        <div class="size-select-row">
+          <span class="select-wrap">
+            <label class="sr-only" for="size-select">작품 규격 선택</label>
+            <select id="size-select"></select>
+          </span>
+          <p class="size-area">
+            <span class="area-k">면적</span>
+            <span class="size-area-in" id="size-area-in">480 in²</span>
+            <span class="size-area-cm" id="size-area-cm">3,096.8 cm²</span>
+          </p>
+        </div>
+        <p class="hint">가로×세로 인치(inch) 기준이며, 20×24in(480 in²)를 기준으로 면적에 비례해 환산합니다. 아래 ‘규격별 참고가격’에서 규격을 직접 눌러도 됩니다.</p>
       </section>
 
-      <section class="panel" aria-labelledby="diff-h">
+      <section class="panel" id="panel-edition" tabindex="-1" aria-labelledby="edition-h">
         <div class="panel-head">
-          <h2 id="diff-h"><span class="step-no">4</span> 난이도</h2>
-          <span class="panel-note">3인 이상 추천 심의 항목</span>
+          <h2 id="edition-h"><span class="step-no">3</span>에디션</h2>
+          <span class="panel-note" id="edition-note">×1.00</span>
         </div>
-        <div class="field">
-          <label for="difficulty-select">작업 난이도</label>
-          <select id="difficulty-select"></select>
+        <div class="opt-grid" id="edition-row" role="group" aria-label="에디션 수량 선택"></div>
+      </section>
+
+      <section class="panel" id="panel-difficulty" tabindex="-1" aria-labelledby="diff-h">
+        <div class="panel-head">
+          <h2 id="diff-h"><span class="step-no">4</span>난이도</h2>
+          <span class="panel-note">참고 가감</span>
         </div>
+        <div class="opt-grid" id="difficulty-row" role="group" aria-label="작업 난이도 선택"></div>
         <p class="hint" id="diff-hint"></p>
-      </section>
-
-      <section class="panel" aria-labelledby="table-h">
-        <div class="panel-head">
-          <h2 id="table-h">규격별 참고가</h2>
-          <span class="panel-note">현재 설정 기준</span>
-        </div>
-        <div class="table-wrap">
-          <table>
-            <caption class="sr-only">현재 선택한 경력·에디션·난이도로 계산한 17개 규격별 참고가격</caption>
-            <thead><tr><th scope="col">규격</th><th scope="col">면적</th><th scope="col">참고가</th></tr></thead>
-            <tbody id="size-table-body"></tbody>
-          </table>
-        </div>
-      </section>
-
-      <section class="panel" aria-labelledby="policy-h">
-        <div class="panel-head">
-          <h2 id="policy-h">미결정 정책 7건</h2>
-          <span class="panel-note">대표 승인 대기</span>
-        </div>
-        <ul class="policy-list" id="policy-list"></ul>
-        <p class="hint">표시값은 지금 계산에 적용 중인 <strong>권고 기준</strong>입니다. 대표 승인으로 정책이 확정되면 그 값이 초기값이 됩니다.</p>
       </section>
     </div>
 
-    <aside class="col-result">
-      <section class="panel result" aria-labelledby="result-h" id="result-panel">
+    <!-- 산정 결과 -->
+    <div class="col col-right">
+      <section class="panel result" id="result-panel" tabindex="-1" aria-labelledby="result-h" aria-live="polite">
+        <svg class="result-deco" viewBox="0 0 420 240" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+          <path d="M0 150C70 96 120 128 168 96s86-58 128-26 84 20 124-14V240H0Z" fill="#ffffff" opacity=".045"/>
+          <path d="M0 186C64 140 118 168 172 136s92-50 134-22 76 16 114-16V240H0Z" fill="#ffffff" opacity=".04"/>
+          <path d="M0 216C72 180 128 202 190 176s104-44 148-18 66 10 82-4V240H0Z" fill="#ffffff" opacity=".05"/>
+        </svg>
         <div class="result-head">
-          <h2 id="result-h">참고가격</h2>
-          <span class="chip" id="result-size">20×24 in</span>
+          <h2 id="result-h">사진작품 참고가격</h2>
+          <span class="result-mode">현재 설정</span>
         </div>
         <p class="result-price"><output id="result-price" aria-live="polite">352,500</output><span class="won">원</span></p>
         <p class="result-sub" id="result-sub"></p>
-        <details class="breakdown" id="breakdown" open>
+        <dl class="result-rows">
+          <div class="result-row">
+            <dt><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-trophy"/></svg>경력 배점 (S′)</dt>
+            <dd id="sum-score">0점</dd>
+          </div>
+          <div class="result-row">
+            <dt><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-ruler"/></svg>규격</dt>
+            <dd id="sum-size">20 × 24 inch</dd>
+          </div>
+          <div class="result-row">
+            <dt><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-layers"/></svg>에디션</dt>
+            <dd id="sum-edition">한정 2~4점 (×1.00)</dd>
+          </div>
+          <div class="result-row">
+            <dt><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-gauge"/></svg>난이도</dt>
+            <dd id="sum-difficulty">미평가 (가감 없음)</dd>
+          </div>
+          <div class="result-row">
+            <dt><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-info"/></svg>물가 보정률 (CPI)</dt>
+            <dd id="sum-cpi">+17.5%</dd>
+          </div>
+        </dl>
+        <p class="row-note">경력 배점 S′ 에는 기본 100점이 더해져 1점당 1,000원으로 계산됩니다.</p>
+        <details class="breakdown" id="breakdown">
           <summary>계산 근거</summary>
           <ol id="breakdown-list"></ol>
           <p class="hint" id="breakdown-note"></p>
         </details>
         <p class="result-foot">공인·감정·거래 강제가격이 아닙니다. 인화·액자·운송 등 제작 실비와 수수료·세금은 포함하지 않았으며, 실제 거래가격은 작가와 구매자가 자율적으로 정합니다.</p>
       </section>
-    </aside>
+    </div>
+
+    <!-- 규격별 참고가격 · 유의사항 -->
+    <div class="bottom">
+      <section class="panel" id="panel-table" tabindex="-1" aria-labelledby="table-h">
+        <div class="panel-head">
+          <h2 id="table-h">규격별 참고가격</h2>
+          <span class="panel-note">17종 · 현재 설정 기준</span>
+        </div>
+        <div class="size-cards" id="size-table-body" role="group" aria-label="17종 규격별 참고가격"></div>
+        <p class="hint">규격을 누르면 위 ‘작품 규격’이 함께 바뀝니다. 표시가는 원 단위 미만을 절사한 값입니다.</p>
+      </section>
+
+      <section class="panel guide" id="guide" tabindex="-1" aria-labelledby="guide-h">
+        <div class="panel-head">
+          <h2 id="guide-h"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-info"/></svg>유의사항</h2>
+        </div>
+        <ul class="guide-list">
+          <li>본 가격은 사진작품의 <strong>창작 가치</strong>를 산정한 참고가격입니다.</li>
+          <li>인화, 액자, 마운팅, 운송 등 <strong>제작 실비는 포함하지 않습니다.</strong></li>
+          <li>실제 판매가격은 작가의 판단과 시장 상황에 따라 달라질 수 있습니다.</li>
+        </ul>
+        <details class="glossary" id="glossary">
+          <summary>용어 설명</summary>
+          <dl>
+            <dt>경력 배점 (S′)</dt><dd>선택한 경력 항목의 배점 합계입니다. 같은 배타 그룹에서는 가장 높은 1개만 더합니다.</dd>
+            <dt>배타 그룹</dt><dd>비슷한 성격의 경력 묶음입니다. 한 그룹에서 여러 개를 골라도 최고 배점 1개만 인정합니다.</dd>
+            <dt>에디션</dt><dd>같은 작품을 몇 점 찍는지입니다. 수량이 적을수록 가격 계수가 높아집니다.</dd>
+            <dt>CPI</dt><dd>소비자물가지수. 2021년 기준가를 현재 물가로 보정하는 비율입니다.</dd>
+          </dl>
+        </details>
+        <details class="glossary" id="policy">
+          <summary>적용 중인 기준 7건</summary>
+          <ul class="policy-list" id="policy-list"></ul>
+        </details>
+      </section>
+    </div>
   </div>
 </main>
 
