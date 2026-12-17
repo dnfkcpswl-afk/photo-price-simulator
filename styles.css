@@ -562,15 +562,21 @@ details[open] > summary::after { transform: rotate(-135deg) translate(-2px, -2px
     min-height: 0; padding: 0 0 10px; color: #000; background: none !important;
     border-bottom: 1.5px solid #000;
   }
+  .head-title { margin-top: 8px; }
+  .lead { margin-top: 6px; max-width: none; line-height: 1.5; }
   .brand, .brand-name { color: #000 !important; }
   .brand-mark { border-color: #000; color: #000; }
   .head-title h1, .subtitle, .lead { color: #000 !important; text-shadow: none !important; }
+  .lead strong { color: #000 !important; }
   .version-tag { background: #000; color: #fff; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .layout, .bottom { display: block; }
   .col { display: block; }
   .panel {
     border: 1px solid #b9b9b9; box-shadow: none; margin: 0 0 8px;
-    padding: 10px 12px; break-inside: avoid; page-break-inside: avoid;
+    padding: 10px 12px; break-inside: auto; page-break-inside: auto;
+  }
+  .career-item, .result-row, .size-card, .opt-card, .guide-list li {
+    break-inside: avoid; page-break-inside: avoid;
   }
   .result {
     background: #fff !important; color: #000 !important; border-color: #000 !important;
