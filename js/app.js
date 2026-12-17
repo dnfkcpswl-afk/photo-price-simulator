@@ -1,58 +1,16 @@
-// BIZ-003 화면 조립 — DOM 은 textContent / createElement(Namespace) 로만 만든다.
-import { ITEMS, CATEGORIES, GROUPS, SIZES, EDITIONS, DIFFICULTIES, POLICY_ITEMS, DEFAULT_SIZE } from './data.js';
+// 화면 조립 — 상태·계산 호출·결과 표시. 렌더링 보조는 render.js 에 있다.
+import { ITEMS, GROUPS, EDITIONS, DIFFICULTIES, DEFAULT_SIZE } from './data.js';
 import { calculate, calculateTable, computeScore, v2Preset, PricingError } from './engine.js';
+import {
+  el, nf, won, areaCm2Text, buildSizes, paintSizes, paintSizesInvalid, buildCareers, paintCareers,
+  paintHints, buildOptionCards, factorText, buildDifficulty, paintPolicy, EDITION_NOTE,
+} from './render.js';
 
-const SVG_NS = 'http://www.w3.org/2000/svg';
-const ROMAN = ['I', 'II', 'III'];
-const CATEGORY_ICON = { act: 'i-camera', exp: 'i-trophy', edu: 'i-cap' };
 const GROUP_LABEL = new Map(GROUPS.map((group) => [group.id, group.label]));
-const GROUP_SHORT = new Map(GROUPS.map((group) => [group.id, group.short]));
-const SIZE_BY_ID = new Map(SIZES.map((size) => [size.id, size]));
-
-// 에디션 안내문은 화면용 문구다(데이터의 memo 는 내부 표기라 그대로 노출하지 않는다).
-const EDITION_NOTE = {
-  unique: '1점만 판매 · +30%', limited2: '기준 (가감 없음)', limited5: '5~9점 · −10%',
-  limited10: '10점 이상 · −20%', open: '수량 미정 · 가감 없음', unknown: '미확정 · 가감 없음',
-};
-
-const nf = (value) => Math.trunc(value).toLocaleString('ko-KR');
-const won = (value) => `${nf(value)}원`;
-const cm = (inch) => (Math.round(inch * 2.54 * 10) / 10).toLocaleString('ko-KR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-const areaCm2 = (size) => Math.round(size.width * 2.54 * size.height * 2.54 * 10) / 10;
-const areaCm2Text = (size) => areaCm2(size).toLocaleString('ko-KR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
 /* 화면은 하나의 현재 기준으로만 가동한다. 원안(2021) 호환 계산은 엔진(engine.js)에 남아
    회귀 시험을 지탱하고, 화면에는 노출하지 않는다. */
 const state = { selected: new Set(), sizeId: DEFAULT_SIZE, options: v2Preset() };
-
-const el = (tag, className, text) => {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
-};
-
-function icon(id, className = 'ico') {
-  const svg = document.createElementNS(SVG_NS, 'svg');
-  svg.setAttribute('class', className);
-  svg.setAttribute('aria-hidden', 'true');
-  svg.setAttribute('focusable', 'false');
-  const use = document.createElementNS(SVG_NS, 'use');
-  use.setAttribute('href', `#${id}`);
-  svg.append(use);
-  return svg;
-}
-
-/* ---------- 부문별 집계(라벨·범위는 data.js 에서 계산) ---------- */
-const CATEGORY_STATS = CATEGORIES.map((category) => {
-  const items = ITEMS.filter((item) => item.category === category.id);
-  return { ...category, count: items.length, raw: items.reduce((sum, item) => sum + item.points, 0) };
-});
-const TOTAL_RAW = ITEMS.reduce((sum, item) => sum + item.points, 0);
-// 배타 그룹을 모두 적용했을 때의 최고점(그룹별 최고 배점 1개 + 독립 항목).
-const MAX_APPLIED = GROUPS.reduce((sum, group) => sum
-  + Math.max(...ITEMS.filter((item) => item.group === group.id).map((item) => item.points)), 0)
-  + ITEMS.filter((item) => !item.group).reduce((acc, item) => acc + item.points, 0);
 
 const notice = (message) => { document.getElementById('notice').textContent = message; };
 const clearNotice = () => notice('');
@@ -72,87 +30,13 @@ function computeAll() {
   }
 }
 
-/* ---------- 2 규격: 드롭다운 + 17종 카드(양방향 동기화) ---------- */
-function buildSizes() {
-  const select = document.getElementById('size-select');
-  select.replaceChildren(...SIZES.map((size) => {
-    const option = el('option', null, `${size.width} × ${size.height} inch · ${cm(size.width)} × ${cm(size.height)} cm`);
-    option.value = size.id;
-    return option;
-  }));
-  select.value = state.sizeId;
-  select.addEventListener('change', () => {
-    state.sizeId = select.value;
-    clearNotice();
-    update();
-  });
-
-  const cards = SIZES.map((size) => {
-    const button = el('button', 'size-card');
-    button.type = 'button';
-    button.dataset.size = size.id;
-    button.setAttribute('aria-pressed', 'false');
-    button.append(
-      el('span', 'size-in', `${size.width}×${size.height}`),
-      el('span', 'size-cm', `${cm(size.width)}×${cm(size.height)}cm`),
-      el('span', 'size-area-lbl', `${size.areaIn2.toLocaleString('ko-KR')} in²`),
-      el('span', 'size-price'),
-    );
-    button.addEventListener('click', () => {
-      state.sizeId = size.id;
-      clearNotice();
-      update();
-    });
-    return button;
-  });
-  document.getElementById('size-table-body').replaceChildren(...cards);
-  return cards;
+function selectSize(sizeId) {
+  state.sizeId = sizeId;
+  clearNotice();
+  update();
 }
 
-/* 각 카드·버튼은 자기 규격의 면적을 안내한다(FIX-02). */
-function sizeLabel(size, price, active) {
-  const amount = price === undefined ? '계산 불가' : won(price);
-  return `${size.width}×${size.height} 인치, ${cm(size.width)}×${cm(size.height)} cm, `
-    + `면적 ${size.areaIn2.toLocaleString('ko-KR')} in² 기준 참고가 ${amount}${active ? ', 선택됨' : ''}`;
-}
-
-function paintSizes(cards, priceById) {
-  for (const card of cards) {
-    const size = SIZE_BY_ID.get(card.dataset.size);
-    const active = card.dataset.size === state.sizeId;
-    const price = priceById.get(card.dataset.size);
-    card.setAttribute('aria-pressed', String(active));
-    card.querySelector('.size-price').textContent = price === undefined ? '계산 불가' : won(price);
-    card.setAttribute('aria-label', sizeLabel(size, price, active));
-  }
-  const size = SIZE_BY_ID.get(state.sizeId) || SIZE_BY_ID.get(DEFAULT_SIZE);
-  const select = document.getElementById('size-select');
-  if (select.value !== size.id) select.value = size.id;
-  document.getElementById('size-area-in').textContent = `${size.areaIn2.toLocaleString('ko-KR')} in²`;
-  document.getElementById('size-area-cm').textContent = `${areaCm2Text(size)} cm²`;
-}
-
-/* ---------- 1 경력: 3개 부문 아코디언 ---------- */
-function careerRow(item) {
-  const row = el('label', 'career-item');
-  const box = el('input');
-  box.type = 'checkbox';
-  box.value = item.id;
-  box.id = `item-${item.id}`;
-  box.checked = state.selected.has(item.id);
-  box.addEventListener('change', () => onToggle(item, box));
-  row.append(box, el('span', 'box'), el('span', 'career-label', item.label),
-    el('span', 'excluded-badge', '점수 제외'), el('span', 'pts', `${item.points}점`));
-  if (item.group) {
-    const chip = el('span', 'group-chip', GROUP_SHORT.get(item.group));
-    chip.dataset.group = item.group;
-    chip.title = `${GROUP_LABEL.get(item.group)} — 배점이 가장 높은 1개만 점수에 반영됩니다`;
-    row.append(chip);
-  }
-  row.dataset.id = item.id;
-  return row;
-}
-
+/* ---------- 1 경력 토글 ---------- */
 /* 배타 그룹은 항상 켜져 있다. 입력은 모두 보존하고, 어떤 항목이 점수에 반영되는지는
    엔진(computeScore)이 최고점으로 정하며, 화면은 제외된 항목을 표시만 한다(FIX-01). */
 function onToggle(item, box) {
@@ -183,96 +67,6 @@ function onToggle(item, box) {
   update();
 }
 
-function buildCareers() {
-  const blocks = CATEGORY_STATS.map((category, index) => {
-    const block = el('section', 'career-block');
-    const button = el('button', 'acc-btn');
-    button.type = 'button';
-    button.id = `cat-btn-${category.id}`;
-    button.setAttribute('aria-expanded', String(index === 0));
-    button.setAttribute('aria-controls', `cat-panel-${category.id}`);
-    button.append(
-      icon(CATEGORY_ICON[category.id] || 'i-camera'),
-      el('span', 'cat-title', `${ROMAN[index]}. ${category.label}`),
-      el('span', 'cat-pick'),
-      el('span', 'cat-range', `${category.count}개 · 0~${category.raw.toLocaleString('ko-KR')}점`),
-      el('span', 'acc-chev'),
-    );
-    button.querySelector('.cat-pick').id = `cat-pick-${category.id}`;
-
-    const list = el('div', 'career-list');
-    list.id = `cat-panel-${category.id}`;
-    list.setAttribute('role', 'group');
-    list.setAttribute('aria-labelledby', button.id);
-    list.hidden = index !== 0;
-    list.append(...ITEMS.filter((item) => item.category === category.id).map(careerRow));
-    button.addEventListener('click', () => {
-      const open = button.getAttribute('aria-expanded') === 'true';
-      button.setAttribute('aria-expanded', String(!open));
-      list.hidden = open;
-    });
-
-    const head = el('h3', 'career-block-h');
-    head.append(button);
-    block.append(head, list);
-    return block;
-  });
-  document.getElementById('career-root').replaceChildren(...blocks);
-}
-
-function paintCareers(result) {
-  const excludedIds = new Set(result ? result.excluded.map((entry) => entry.id) : []);
-  for (const item of ITEMS) {
-    const row = document.querySelector(`.career-item[data-id="${item.id}"]`);
-    if (!row) continue;
-    const excluded = excludedIds.has(item.id);
-    row.classList.toggle('is-excluded', excluded);
-    row.classList.toggle('is-on', state.selected.has(item.id));
-    row.title = excluded ? '같은 그룹에 더 높은 배점이 있어 점수에서 제외되었습니다(체크는 유지)' : '';
-  }
-  document.getElementById('career-count').textContent = `${state.selected.size} / ${ITEMS.length}개`;
-  for (const category of CATEGORY_STATS) {
-    const picked = ITEMS.filter((item) => item.category === category.id && state.selected.has(item.id)).length;
-    const chip = document.getElementById(`cat-pick-${category.id}`);
-    if (!chip) continue;
-    chip.textContent = picked ? `${picked}개 선택` : '';
-    chip.classList.toggle('is-on', picked > 0);
-  }
-}
-
-/* 설정 상태만으로 정해지는 표시(경력 안내·그룹 칩). 계산이 실패해도 갱신한다. */
-function paintHints() {
-  const meta = document.getElementById('career-meta');
-  meta.textContent = `${CATEGORY_STATS.length}개 부문 ${ITEMS.length}개 항목 · 합계 ${TOTAL_RAW.toLocaleString('ko-KR')}점`;
-  meta.title = `같은 성격의 경력은 배타 그룹으로 묶여 최고 배점 1개만 반영됩니다. 그렇게 계산한 최고점은 ${MAX_APPLIED.toLocaleString('ko-KR')}점입니다.`;
-  document.getElementById('career-hint').textContent =
-    `해당하는 항목을 눌러 주세요. 같은 그룹(회색 칩)은 배점이 가장 높은 1개만 점수에 반영되고, 나머지는 체크를 유지한 채 점수에서 제외됩니다. 배타 그룹을 모두 적용한 최고점은 ${MAX_APPLIED.toLocaleString('ko-KR')}점입니다.`;
-  document.querySelectorAll('.group-chip').forEach((chip) => {
-    chip.title = `${GROUP_LABEL.get(chip.dataset.group)} — 배점이 가장 높은 1개만 점수에 반영됩니다`;
-  });
-}
-
-/* ---------- 3 에디션 · 4 난이도 카드 ---------- */
-function buildOptionCards(containerId, items, key, nameOf, metaOf, subOf, optionKey) {
-  const row = document.getElementById(containerId);
-  row.replaceChildren(...items.map((item) => {
-    const button = el('button', 'opt-card');
-    button.type = 'button';
-    button.dataset[key] = item.id;
-    button.setAttribute('aria-pressed', 'false');
-    button.setAttribute('aria-label', `${nameOf(item)} — ${subOf(item)}`);
-    button.append(el('span', 'opt-name', nameOf(item)), el('span', 'opt-meta', metaOf(item)), el('span', 'opt-sub', subOf(item)));
-    button.addEventListener('click', () => {
-      state.options = { ...state.options, [optionKey]: item.id };
-      clearNotice();
-      update();
-    });
-    return button;
-  }));
-}
-
-const factorText = (factor) => (factor === null ? '가감 없음' : `×${factor.toFixed(2)}`);
-
 /* ---------- 결과 ---------- */
 function paintResult(result) {
   const { size } = result;
@@ -297,7 +91,8 @@ function paintResult(result) {
 
   document.getElementById('breakdown-list').replaceChildren(...result.steps.map((step) => {
     const li = el('li');
-    li.append(el('span', 'step-label', step.id === 'base' ? '기준가' : step.label), el('span', 'step-value', won(step.value)));
+    li.append(el('span', 'step-label', step.id === 'base' ? '기준가' : step.label),
+      el('span', 'step-value', won(step.display === undefined ? step.value : step.display)));
     return li;
   }));
   const notes = [];
@@ -335,66 +130,88 @@ function paintInvalid(error) {
   for (const id of ['sum-score', 'sum-size', 'sum-edition', 'sum-difficulty', 'sum-cpi']) {
     document.getElementById(id).textContent = '—';
   }
-  for (const card of sizeCards) {
-    const size = SIZE_BY_ID.get(card.dataset.size);
-    const active = card.dataset.size === state.sizeId;
-    card.setAttribute('aria-pressed', String(active));
-    card.querySelector('.size-price').textContent = '계산 불가';
-    card.setAttribute('aria-label', `${size.width}×${size.height} 인치, 면적 ${size.areaIn2.toLocaleString('ko-KR')} in² — 계산 불가${active ? ', 선택됨' : ''}`);
-  }
-  document.getElementById('size-area-in').textContent = '—';
-  document.getElementById('size-area-cm').textContent = '';
+  paintSizesInvalid(sizeCards, state.sizeId);
   paintHints();
-  paintCareers(null);
+  paintCareers(state.selected, null);
   notice(`계산할 수 없습니다: ${detail}`);
 }
 
-/* 적용 중인 기준 한 가지 값만 보여준다(버전 전환·비교는 화면에서 걷어냈다). */
-function paintPolicy() {
-  document.getElementById('policy-list').replaceChildren(...POLICY_ITEMS.map((policy) => {
-    const li = el('li');
-    li.append(el('span', 'policy-name', `${policy.id}. ${policy.name}`), el('span', 'policy-value', policy.v2));
-    return li;
-  }));
-}
-
 /* ---------- 이벤트 ---------- */
-const sizeCards = buildSizes();
+const selectOption = (optionKey, id) => {
+  state.options = { ...state.options, [optionKey]: id };
+  clearNotice();
+  update();
+};
+const sizeCards = buildSizes({ getSizeId: () => state.sizeId, onSelect: selectSize });
 paintPolicy();
-buildCareers();
+buildCareers({ isSelected: (id) => state.selected.has(id), onToggle });
 buildOptionCards('edition-row', EDITIONS, 'edition',
   (edition) => edition.label,
   (edition) => factorText(edition.factor),
   (edition) => EDITION_NOTE[edition.id] || '',
-  'editionId');
-buildOptionCards('difficulty-row', DIFFICULTIES, 'difficulty',
-  (level) => level.label.split(' (')[0],
-  (level) => `×${(1 + level.rate).toFixed(2)}`,
-  (level) => level.memo,
-  'difficultyId');
+  'editionId', selectOption);
+buildDifficulty({ getDifficultyId: () => state.options.difficultyId, onSelect: selectOption });
 
 document.getElementById('reset-btn').addEventListener('click', () => {
   state.selected.clear();
   state.sizeId = DEFAULT_SIZE;
   state.options = v2Preset();
-  buildCareers();
+  buildCareers({ isSelected: (id) => state.selected.has(id), onToggle });
   clearNotice();
   update();
 });
 document.getElementById('print-btn').addEventListener('click', () => window.print());
+
 function update() {
   const { result, priceById, error } = computeAll();
   if (error) {
     paintInvalid(error);
+    syncStickyOffset();
     return;
   }
   paintResult(result);
-  paintSizes(sizeCards, priceById);
-  paintCareers(result);
+  paintSizes(sizeCards, state.sizeId, priceById);
+  paintCareers(state.selected, result);
   paintHints();
+  syncStickyOffset();
+}
+
+/* 화면 위에 고정된 결과 카드 높이만큼 앵커 이동 여백을 맞춘다
+   — 고정 패널이 이동한 영역의 제목을 가리지 않게 한다. */
+function syncStickyOffset() {
+  const sticky = document.querySelector('.col-right');
+  const offset = getComputedStyle(sticky).position === 'sticky'
+    ? sticky.getBoundingClientRect().height + (parseFloat(getComputedStyle(sticky).top) || 0) + 12
+    : 82;
+  document.documentElement.style.setProperty('--panel-scroll-offset', `${Math.round(offset)}px`);
 }
 
 update();
 
 // 좁은 화면에서는 계산 근거를 접어 두고, 넓은 화면에서는 펼쳐 둔다.
 document.getElementById('breakdown').open = window.matchMedia('(min-width: 900px)').matches;
+syncStickyOffset();
+window.addEventListener('resize', syncStickyOffset);
+window.addEventListener('load', syncStickyOffset);
+
+/* ---------- 앵커 탐색: 접힌 <details> 안을 가리키면 자동으로 펼친다 ---------- */
+const HASH_ID = /^#[A-Za-z][\w:.-]*$/;
+
+function revealDetails(hash) {
+  if (!hash || !HASH_ID.test(hash)) return null;
+  const target = document.getElementById(hash.slice(1));
+  if (!target) return null;
+  const details = target.closest('details');
+  if (details && !details.open) details.open = true;
+  return target;
+}
+
+function scrollToTarget(target) {
+  if (target) window.requestAnimationFrame(() => target.scrollIntoView({ block: 'start', behavior: 'smooth' }));
+}
+
+document.querySelectorAll('a[href^="#"]').forEach((link) => {
+  link.addEventListener('click', () => scrollToTarget(revealDetails(link.getAttribute('href'))));
+});
+window.addEventListener('hashchange', () => scrollToTarget(revealDetails(window.location.hash)));
+scrollToTarget(revealDetails(window.location.hash));

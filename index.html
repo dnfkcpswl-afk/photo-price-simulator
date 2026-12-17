@@ -61,11 +61,9 @@
       <p class="brand">
         <span class="brand-mark" aria-hidden="true">₩</span>
         <span class="brand-name">MOKDONG AI &amp; CO.</span>
-        <span class="brand-sep" aria-hidden="true">·</span>
-        <span class="brand-code">BIZ-003</span>
       </p>
       <nav class="head-utils" aria-label="화면 도구">
-        <a class="head-link" href="#guide">이용안내</a>
+        <a class="head-link" href="#guide">유의사항</a>
         <a class="head-link" href="#breakdown">산정기준</a>
         <a class="head-link" href="#glossary">용어설명</a>
         <button class="util-btn util-btn-light" id="print-btn" type="button">
@@ -79,7 +77,7 @@
     <div class="head-title">
       <h1>사진작품 가격산정 프로세스 <span class="version-tag" id="version-badge" title="현재 버전">v2.1</span></h1>
       <p class="subtitle" lang="en">Photography Pricing Process</p>
-      <p class="lead">경력과 작품의 특성에 따라 창작 가치를 합리적으로 가늠해 보는 화면입니다. 해당하는 항목의 버튼을 누르시면 오른쪽 ‘사진작품 참고가격’에 실시간으로 반영됩니다.</p>
+      <p class="lead">경력과 작품 조건을 누르시면 <strong>‘사진작품 참고가격’</strong>이 즉시 계산됩니다.</p>
     </div>
   </div>
 </header>
@@ -147,9 +145,11 @@
       <section class="panel" id="panel-difficulty" tabindex="-1" aria-labelledby="diff-h">
         <div class="panel-head">
           <h2 id="diff-h"><span class="step-no">4</span>난이도</h2>
-          <span class="panel-note">참고 가감</span>
+          <span class="panel-note">좌 − · 기준 ×1.00 · 우 +</span>
         </div>
-        <div class="opt-grid" id="difficulty-row" role="group" aria-label="작업 난이도 선택"></div>
+        <div class="diff-default-row" id="difficulty-default"></div>
+        <div class="opt-grid diff-grid" id="difficulty-row" role="group" aria-label="작업 난이도 선택"></div>
+        <p class="diff-caption">좌측은 감액, 우측은 증액입니다. 가운데 ×1.00이 기준이며, 배율은 심의 기준값입니다.</p>
         <p class="hint" id="diff-hint"></p>
       </section>
     </div>
@@ -196,7 +196,7 @@
           <ol id="breakdown-list"></ol>
           <p class="hint" id="breakdown-note"></p>
         </details>
-        <p class="result-foot">공인·감정·거래 강제가격이 아닙니다. 인화·액자·운송 등 제작 실비와 수수료·세금은 포함하지 않았으며, 실제 거래가격은 작가와 구매자가 자율적으로 정합니다.</p>
+        <p class="result-foot">공인·감정·거래 강제가격이 아닙니다. 인화·액자·운송 등 제작 실비와 수수료·세금은 포함하지 않았으며, 액자 실제금액과 NFC 토큰 발행 비용은 별도 실비(+@)입니다. 실제 거래가격은 작가와 구매자가 자율적으로 정합니다.</p>
       </section>
     </div>
 
@@ -205,10 +205,10 @@
       <section class="panel" id="panel-table" tabindex="-1" aria-labelledby="table-h">
         <div class="panel-head">
           <h2 id="table-h">규격별 참고가격</h2>
-          <span class="panel-note">17종 · 현재 설정 기준</span>
+          <span class="panel-note">규격 17종 + 비규격 · 현재 설정 기준 · 실비 별도(+@)</span>
         </div>
         <div class="size-cards" id="size-table-body" role="group" aria-label="17종 규격별 참고가격"></div>
-        <p class="hint">규격을 누르면 위 ‘작품 규격’이 함께 바뀝니다. 표시가는 원 단위 미만을 절사한 값입니다.</p>
+        <p class="hint">규격을 누르면 위 ‘작품 규격’이 함께 바뀝니다. 표시가는 원 단위 미만을 절사한 값이며, 액자 실제금액과 NFC 토큰 발행 비용은 별도 실비(+@)입니다.</p>
       </section>
 
       <section class="panel guide" id="guide" tabindex="-1" aria-labelledby="guide-h">
@@ -218,6 +218,7 @@
         <ul class="guide-list">
           <li>본 가격은 사진작품의 <strong>창작 가치</strong>를 산정한 참고가격입니다.</li>
           <li>인화, 액자, 마운팅, 운송 등 <strong>제작 실비는 포함하지 않습니다.</strong></li>
+          <li><strong>액자 실제금액</strong>과 <strong>NFC 토큰 발행 비용</strong>은 표시가와 별도로 더해지는 실비(+@)입니다.</li>
           <li>실제 판매가격은 작가의 판단과 시장 상황에 따라 달라질 수 있습니다.</li>
         </ul>
         <details class="glossary" id="glossary">
@@ -226,11 +227,12 @@
             <dt>경력 배점 (S′)</dt><dd>선택한 경력 항목의 배점 합계입니다. 같은 배타 그룹에서는 가장 높은 1개만 더합니다.</dd>
             <dt>배타 그룹</dt><dd>비슷한 성격의 경력 묶음입니다. 한 그룹에서 여러 개를 골라도 최고 배점 1개만 인정합니다.</dd>
             <dt>에디션</dt><dd>같은 작품을 몇 점 찍는지입니다. 수량이 적을수록 가격 계수가 높아집니다.</dd>
+            <dt>비규격</dt><dd>17종 표준 규격에 들지 않는 크기입니다. 액자 실제금액과 NFC 토큰 발행 비용(+@)만 별도로 안내합니다.</dd>
             <dt>CPI</dt><dd>소비자물가지수. 2021년 기준가를 현재 물가로 보정하는 비율입니다.</dd>
           </dl>
         </details>
         <details class="glossary" id="policy">
-          <summary>적용 중인 기준 7건</summary>
+          <summary>가격 산정 기준</summary>
           <ul class="policy-list" id="policy-list"></ul>
         </details>
       </section>
@@ -240,10 +242,11 @@
 
 <footer class="site-foot" lang="en">
   <div class="foot-inner">
-    <p><strong>Formula</strong> <code>(200,000 + (100 + S′) × 1,000) × (width × height ÷ 480) × (1 + CPI) × edition factor × (1 + difficulty)</code>. The base 100 points are <strong>added to the career score</strong> and multiplied by 1,000 KRW; the resulting amount is multiplied <strong>only by CPI, the edition factor and difficulty</strong>. All displayed values are truncated below one won; the rounding policy is not yet fixed.</p>
-    <p><strong>Sources</strong> Standard artwork price table (revised).xlsx (2021), legacy_cells.csv, BIZ-003-policy-draft-v01.json, BIZ-003-policy-v02-override.json. Edition adjustments follow the 2021 memo (single print +30% / 5–9 prints −10% / 10 prints or more −20%); difficulty factors are provisional until the three-member review.</p>
+    <p><strong>Formula</strong> <code>(200,000 + (100 + S′) × 1,000) × (width × height ÷ 480) × (1 + CPI) × edition factor × (1 + difficulty)</code>. The base 100 points are <strong>added to the career score</strong> and multiplied by 1,000 KRW; the resulting amount is multiplied <strong>only by CPI, the edition factor and difficulty</strong>. All displayed values are truncated below one won.</p>
+    <p><strong>Sources</strong> Artwork reference price table (2021 revision); national consumer price index (2021 base year, November 2026); MOKDONG AI &amp; CO. pricing review notes. Edition adjustments follow the 2021 reference note (single print +30% / 5–9 prints −10% / 10 prints or more −20%); difficulty factors are applied as review guidance.</p>
+    <p><strong>Extra costs (+@)</strong> Printing, framing, mounting, shipping, the actual frame price and NFC token issuance are not included in the displayed amount and are quoted separately.</p>
     <p><strong>Disclaimer</strong> Reference only. This is not an official, appraised or binding transaction price. Production costs (printing, framing, shipping), fees and taxes are not included, and the actual price is agreed freely between the artist and the buyer.</p>
-    <p>MOKDONG AI &amp; CO. · BIZ-003 · v2.1 · 2026-12-17</p>
+    <p>MOKDONG AI &amp; CO. · v2.1 · 2026-12-17</p>
     <noscript><p>This simulator requires JavaScript. Please allow scripts in your browser settings.</p></noscript>
   </div>
 </footer>

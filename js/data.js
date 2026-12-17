@@ -1,6 +1,5 @@
-// BIZ-003 사진작품 자율가격 참고 시뮬레이터 — 기준 데이터
-// 출처: 표준작품가격표(수정).xlsx (2021), legacy_cells.csv,
-//       BIZ-003-policy-draft-v01.json, BIZ-003-policy-v02-override.json
+// 사진작품 참고가격 시뮬레이터 — 기준 데이터
+// 출처: 표준작품가격표(수정).xlsx (2021)
 // 라벨은 원안 표기의 띄어쓰기·오탈자만 정리했다(의미 변경 없음).
 
 export const CATEGORIES = [
@@ -84,22 +83,28 @@ export const DEFAULT_SIZE = '20x24';
 
 // 원안 K27:K31 메모의 에디션 가감. 원본 수식에는 연결돼 있지 않았다.
 export const EDITIONS = [
-  { id: 'unique', label: '유일본 1점', short: '유일본', factor: 1.3, memo: '단 1점 +30% (원안 메모)' },
+  { id: 'unique', label: '유일본 1점', short: '유일본', factor: 1.3, memo: '단 1점 +30%' },
   { id: 'limited2', label: '한정 2~4점', short: '2~4점', factor: 1.0, memo: '기준 (가감 없음)' },
-  { id: 'limited5', label: '한정 5~9점', short: '5~9점', factor: 0.9, memo: '5~9점 -10% (원안 메모)' },
-  { id: 'limited10', label: '한정 10점 이상', short: '10점+', factor: 0.8, memo: '10점 이상 -20% (원안 메모)' },
+  { id: 'limited5', label: '한정 5~9점', short: '5~9점', factor: 0.9, memo: '5~9점 −10%' },
+  { id: 'limited10', label: '한정 10점 이상', short: '10점+', factor: 0.8, memo: '10점 이상 −20%' },
   { id: 'open', label: '오픈 에디션', short: '오픈', factor: null, memo: '수량 미정 — 가감 미적용' },
   { id: 'unknown', label: '미상', short: '미상', factor: null, memo: '미확정 — 가감 미적용' },
 ];
 
-// 원안: "3명 이상의 추천(원문 오타 '추첨') 심의로 결정". 승인 전이므로 참고 선택지만 둔다.
+// 난이도는 '미평가'(기본) + 4단계 배율로 보여 준다. 화면 배치 순서는
+// 낮음(×0.90) → 보통(×1.00) → 높음(×1.10) → 매우 높음(×1.20) 이며,
+// 미평가는 배율 흐름 밖의 기본 상태 버튼으로 따로 둔다.
 export const DIFFICULTIES = [
-  { id: 'none', label: '미평가 (가감 없음)', rate: 0, memo: '심의 전 — 가감하지 않음' },
-  { id: 'low', label: '낮음 (-10%)', rate: -0.1, memo: '참고 임시값 — 3인 심의 전' },
-  { id: 'normal', label: '보통 (0%)', rate: 0, memo: '참고 임시값 — 3인 심의 전' },
-  { id: 'high', label: '높음 (+10%)', rate: 0.1, memo: '참고 임시값 — 3인 심의 전' },
-  { id: 'veryhigh', label: '매우 높음 (+20%)', rate: 0.2, memo: '참고 임시값 — 3인 심의 전' },
+  { id: 'none', label: '미평가 (가감 없음)', rate: 0, memo: '기본값 — 가감 없음' },
+  { id: 'low', label: '낮음 (−10%)', rate: -0.1, memo: '심의 기준 배율' },
+  { id: 'normal', label: '보통 (0%)', rate: 0, memo: '기준 배율 — 가감 없음' },
+  { id: 'high', label: '높음 (+10%)', rate: 0.1, memo: '심의 기준 배율' },
+  { id: 'veryhigh', label: '매우 높음 (+20%)', rate: 0.2, memo: '심의 기준 배율' },
 ];
+
+// 화면 표시 순서(좌 − / 가운데 ×1.00 / 우 +)와 기본 상태.
+export const DIFFICULTY_SCALE_ORDER = ['low', 'normal', 'high', 'veryhigh'];
+export const DIFFICULTY_DEFAULT = 'none';
 
 // 국가데이터처 CPI 2021년 102.50 → 2026년 11월 120.40 (누적 +17.5%)
 export const CPI = {
@@ -109,12 +114,13 @@ export const CPI = {
   source: '국가데이터처 소비자물가지수',
 };
 
+// 화면 '가격 산정 기준' 목록 — 적용 중인 기준을 공개용 문구로만 적는다.
 export const POLICY_ITEMS = [
-  { id: 1, name: '가격산정 모형', legacy: 'A안 원안 단독', v2: 'A안 + 권고안 보정 병행' },
-  { id: 2, name: '기본 100점', legacy: '미반영(20만 원 시작)', v2: '반영(30만 원 시작)' },
-  { id: 3, name: '평가 대상', legacy: '사협 회원 전용', v2: '모든 사진작가(권고)' },
-  { id: 4, name: '경력 중복', legacy: '전체 중복 허용', v2: '13개 배타 그룹 적용' },
-  { id: 5, name: '기준원가·물가', legacy: '2021년 고정', v2: 'CPI +17.5% 보정' },
-  { id: 6, name: '에디션·난이도', legacy: '메모만 존재(미적용)', v2: '수식 연결(참고값)' },
-  { id: 7, name: '제도 성격·명칭', legacy: '표준가격표', v2: '자율 참고가격(순화)' },
+  { id: 1, name: '가격산정 모형', value: '경력·규격·에디션·난이도 종합 산정' },
+  { id: 2, name: '기본 100점', value: '반영 (30만 원 출발)' },
+  { id: 3, name: '평가 대상', value: '사진작가 전체' },
+  { id: 4, name: '경력 중복', value: '13개 배타 그룹 적용' },
+  { id: 5, name: '기준원가·물가', value: 'CPI +17.5% 보정' },
+  { id: 6, name: '에디션·난이도', value: '산식에 반영 (참고값)' },
+  { id: 7, name: '제도 성격·명칭', value: '자율 참고가격' },
 ];

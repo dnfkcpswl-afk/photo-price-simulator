@@ -1,7 +1,11 @@
-// BIZ-003 계산 엔진 — 순수 함수. DOM 을 모른다.
+// 사진작품 참고가격 계산 엔진 — 순수 함수. DOM 을 모른다.
 // 원안(A0) 산식:  (200000 + 1000 × S) × 가로 × 세로 ÷ 480
 // 권고안(v2) 산식: (200000 + (100 + S') × 1000) × 면적비 × (1+CPI) × 에디션 × (1+난이도)
 //   S 는 선택 경력 배점 합, S' 는 배타 그룹 적용 후 배점 합. 제작 실비는 어디에도 더하지 않는다.
+//
+// 표시 금액은 부동소수점 경로를 쓰지 않는다. 모든 계수를 정수(10^9 배)로 확대해 한 번에 곱하고
+// 마지막에 단일 나눗셈(BigInt)으로 절사한다 — 16,802,499원처럼 1원이 모자라게 내려가던 오차를 없앤다.
+// (price·areaValue 등 실수값은 원안 회귀시험·내부 검증용으로 그대로 보존한다.)
 
 import { ITEMS, SIZES, EDITIONS, DIFFICULTIES, GROUPS, DEFAULT_SIZE } from './data.js';
 
@@ -10,6 +14,10 @@ export const POINT_WEIGHT = 1000;
 export const DISPLAY_BASE_POINTS = 100;
 export const REFERENCE_AREA = 480; // 20×24 inch
 export const REFERENCE_SIZE = '20x24';
+
+// 계수 확대 기준: 소수 9자리까지 정수로 옮긴다(1.175 → 1175000000 / 1e9).
+const FACTOR_SCALE = 1000000000n;
+const FACTOR_SCALE_NUMBER = 1e9;
 
 const ITEM_MAP = new Map(ITEMS.map((item) => [item.id, item]));
 const SIZE_MAP = new Map(SIZES.map((size) => [size.id, size]));
@@ -136,6 +144,26 @@ export function scaleByArea(value, width, height) {
   return (value * width * height) / REFERENCE_AREA;
 }
 
+/** 계수 하나를 정수 비율로 옮긴다(1.175 → 1175000000/1e9). 0 이하 계수는 받지 않는다. */
+function factorRatio(factor) {
+  const scaled = Math.round(factor * FACTOR_SCALE_NUMBER);
+  if (!Number.isSafeInteger(scaled) || scaled <= 0) fail('INVALID_OPTION', `계수를 정수로 확대할 수 없습니다: ${String(factor)}`);
+  return { num: BigInt(scaled), den: FACTOR_SCALE };
+}
+
+/** 정수 금액 × 면적 × 계수들을 정수 하나로 곱한 뒤 마지막 한 번의 나눗셈으로 절사한다.
+ *  반환값은 0 이상의 BigInt(원 단위 미만 절사). */
+export function exactFloorKRW(integerAmount, width, height, factors = []) {
+  let numerator = BigInt(integerAmount) * BigInt(width) * BigInt(height);
+  let denominator = BigInt(REFERENCE_AREA);
+  for (const factor of factors) {
+    const ratio = factorRatio(factor);
+    numerator *= ratio.num;
+    denominator *= ratio.den;
+  }
+  return numerator / denominator; // 양수에서 BigInt 나눗셈은 절사 = 내림
+}
+
 export function legacyPrice(selected, width, height) {
   const raw = selected.reduce((sum, id) => sum + (ITEM_MAP.get(id) || { points: 0 }).points, 0);
   return scaleByArea(referenceValue(0, raw), width, height);
@@ -153,14 +181,16 @@ export function calculate(input, fallbackOptions) {
   const difficulty = DIFFICULTY_MAP.get(options.difficultyId);
   const difficultyRate = difficulty.rate;
   const cpiRate = options.cpiRate;
+  const cpiFactor = 1 + cpiRate;
+  const difficultyFactor = 1 + difficultyRate;
 
-  const price = areaValue * (1 + cpiRate) * editionFactor * (1 + difficultyRate);
+  // 실수 경로(내부 검증·원안 회귀용)와 정수 경로(표시용)를 모두 남긴다.
+  const price = areaValue * cpiFactor * editionFactor * difficultyFactor;
   const legacy = scaleByArea(referenceValue(0, score.rawScore), size.width, size.height);
-  // 화면은 원 단위 미만을 절사해 표시한다. 차이율도 같은 표시가 기준으로 계산해
-  // 화면에 보이는 두 숫자와 차이율이 어긋나지 않게 한다(FIX-03).
-  // 절사 전 원시값(price·legacyPrice·deltaPct)은 원안 회귀시험·내부 검증용으로 그대로 보존한다.
-  const priceDisplay = Math.trunc(price);
-  const legacyPriceDisplay = Math.trunc(legacy);
+
+  const floorOf = (factors) => Number(exactFloorKRW(baseUnit, size.width, size.height, factors));
+  const priceDisplay = floorOf([cpiFactor, editionFactor, difficultyFactor]);
+  const legacyPriceDisplay = Number(exactFloorKRW(referenceValue(0, score.rawScore), size.width, size.height));
   const deltaPctDisplay = legacyPriceDisplay === 0 ? 0 : (priceDisplay / legacyPriceDisplay - 1) * 100;
 
   return {
@@ -180,16 +210,16 @@ export function calculate(input, fallbackOptions) {
     productionCostIncluded: false,
     legacyPrice: legacy,
     legacyPriceDisplay,
-    deltaPct: legacy === 0 ? 0 : (price / legacy - 1) * 100,
+    deltaPct: legacy <= 0 ? 0 : (price / legacy - 1) * 100,
     deltaPctDisplay,
-    displayRounding: '원 단위 미만 절사 · 차이율은 표시가 기준',
+    displayRounding: '원 단위 미만 절사 · 정수 연산으로 1원 오차 없음(차이율은 표시가 기준)',
     steps: [
-      { id: 'base', label: `기준가 ${BASE_VALUE.toLocaleString('ko-KR')}원`, value: BASE_VALUE },
-      { id: 'score', label: `경력 배점 ${options.basePoints + appliedScore}점 × 1,000원`, value: baseUnit },
-      { id: 'area', label: `면적 환산 ${size.width}×${size.height}in (${size.areaIn2}/480)`, value: areaValue },
-      { id: 'cpi', label: cpiRate ? `물가 보정 +${(cpiRate * 100).toFixed(1)}%` : '물가 보정 없음', value: areaValue * (1 + cpiRate) },
-      { id: 'edition', label: `에디션 ${edition.short || edition.label} ×${editionFactor}`, value: areaValue * (1 + cpiRate) * editionFactor },
-      { id: 'difficulty', label: difficultyRate ? `난이도 ${(difficultyRate * 100).toFixed(0)}%` : '난이도 가감 없음', value: price },
+      { id: 'base', label: `기준가 ${BASE_VALUE.toLocaleString('ko-KR')}원`, value: BASE_VALUE, display: BASE_VALUE },
+      { id: 'score', label: `경력 배점 ${options.basePoints + appliedScore}점 × 1,000원`, value: baseUnit, display: baseUnit },
+      { id: 'area', label: `면적 환산 ${size.width}×${size.height}in (${size.areaIn2}/480)`, value: areaValue, display: floorOf([]) },
+      { id: 'cpi', label: cpiRate ? `물가 보정 +${(cpiRate * 100).toFixed(1)}%` : '물가 보정 없음', value: areaValue * cpiFactor, display: floorOf([cpiFactor]) },
+      { id: 'edition', label: `에디션 ${edition.short || edition.label} ×${editionFactor.toFixed(2)}`, value: areaValue * cpiFactor * editionFactor, display: floorOf([cpiFactor, editionFactor]) },
+      { id: 'difficulty', label: difficultyRate ? `난이도 ${(difficultyRate * 100).toFixed(0)}%` : '난이도 가감 없음', value: price, display: priceDisplay },
     ],
   };
 }
