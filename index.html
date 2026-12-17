@@ -3,6 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Google tag (gtag.js) · GA4 '사진작품 가격산정 프로세스' (MOKDONG AI & CO.) — 계측 전용, 화면·계산·표기와 무관 -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-RZTGW6TQR2"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-RZTGW6TQR2');
+</script>
 <title>사진작품 가격산정 프로세스 (v2.1) · Photography Pricing Process | MOKDONG AI &amp; CO.</title>
 <meta name="description" content="사진작가의 경력·규격·에디션·난이도를 눌러 창작 가치의 참고가격을 가늠해 보는 시뮬레이터입니다. 공인 가격이 아니며 제작 실비는 포함하지 않습니다.">
 <meta name="theme-color" content="#0f1216">
@@ -252,5 +260,43 @@
 </footer>
 
 <script type="module" src="js/app.js"></script>
+<!-- GA4 사용 이벤트 — 문서 수준에서 클릭·변경만 관찰한다. 화면·계산 동작을 바꾸지 않으며,
+     gtag 이 없거나 로드에 실패하면(typeof window.gtag !== 'function') 아무 것도 하지 않는다. -->
+<script>
+(() => {
+  const send = (name, params) => {
+    if (typeof window.gtag !== 'function') return;
+    window.gtag('event', name, params);
+  };
+  const near = (target, selector) => (target && target.closest ? target.closest(selector) : null);
+  document.addEventListener('click', (event) => {
+    const target = event.target;
+    const edition = near(target, 'button[data-edition]');
+    if (edition) return send('edition_select', { edition_id: edition.dataset.edition });
+    const difficulty = near(target, 'button[data-difficulty]');
+    if (difficulty) return send('difficulty_select', { difficulty_id: difficulty.dataset.difficulty });
+    const size = near(target, 'button[data-size]');
+    if (size) return send('size_select', { size_id: size.dataset.size, control: 'card' });
+    if (near(target, '#print-btn')) return send('print_result');
+    if (near(target, '#reset-btn')) return send('reset_all');
+    return undefined;
+  });
+  document.addEventListener('change', (event) => {
+    const target = event.target;
+    if (!target) return;
+    if (target.id === 'size-select') return send('size_select', { size_id: target.value, control: 'select' });
+    if (target.tagName !== 'INPUT' || target.type !== 'checkbox') return;
+    const row = near(target, '.career-item');
+    if (!row) return;
+    const chip = row.querySelector('.group-chip');
+    send('career_toggle', {
+      career_id: target.value,
+      career_group: chip ? chip.dataset.group : 'none',
+      state: target.checked ? 'on' : 'off',
+    });
+    return undefined;
+  });
+})();
+</script>
 </body>
 </html>

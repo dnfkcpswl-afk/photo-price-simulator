@@ -19,7 +19,7 @@
 3. **3 에디션**(유일본·한정 수량·오픈·미상 6구간)과 **4 난이도**를 고릅니다. 난이도는 가운데 `×1.00`(보통)을 기준으로 **좌측 낮음(×0.90) → 우측 높음(×1.10)·매우 높음(×1.20)** 순이고, `미평가`는 배율 흐름 밖의 기본 상태 칩입니다.
 4. 고른 내용은 오른쪽(모바일에서는 화면 위에 고정) 다크 카드의 **사진작품 참고가격**에 실시간으로 반영됩니다. `계산 근거`를 펼치면 단계별 금액을 볼 수 있고, `결과 인쇄`로 인쇄할 수 있습니다.
 
-백엔드가 없는 정적 페이지입니다(요청은 HTML·CSS·JS 정적 자산뿐, 외부 이미지·폰트 0건). 계산은 전부 브라우저 안에서 끝납니다.
+백엔드가 없는 정적 페이지입니다(외부 이미지·폰트 0건). 계산은 전부 브라우저 안에서 끝납니다. 이용 통계는 Google Analytics 4(`G-RZTGW6TQR2`)로만 익명 수집합니다.
 
 ## 산식 (권고안 v2 단일 모드)
 
@@ -57,6 +57,19 @@ js/app.js       상태·계산 호출·결과 표시
 ```
 
 번들러 없이 ES 모듈로 바로 동작하며 GitHub Pages 같은 정적 호스팅에 그대로 올릴 수 있습니다.
+
+## 이용 통계 (GA4)
+
+| 항목 | 내용 |
+| --- | --- |
+| 계정·속성 | MOKDONG AI & CO. / `사진작품 가격산정 프로세스` (계정 421415319 · 속성 570778563) |
+| 웹 데이터 스트림 | `사진작품 가격산정 프로세스` · 스트림 ID 16569108149 · **측정 ID `G-RZTGW6TQR2`** |
+| 스트림 URL | https://dnfkcpswl-afk.github.io/photo-price-simulator/ |
+| 보고서 | https://analytics.google.com/analytics/web/#/a421415319p570778563/reports/intelligenthome |
+| 태그 | `index.html` `<head>`의 표준 gtag.js 스니펫. 기본 `page_view` + 향상된 측정(페이지 조회·스크롤·이탈 클릭) |
+| 사용 이벤트 | `career_toggle`(경력 선택/해제) · `size_select`(규격 카드·드롭다운) · `edition_select` · `difficulty_select` · `print_result`(결과 인쇄) · `reset_all`(초기화) |
+
+이벤트는 `index.html` 끝의 `document` 수준 위임 리스너가 보냅니다. UI·계산 로직(`js/engine.js`·`js/data.js`·`js/render.js`·`js/app.js`)은 그대로이고, `typeof window.gtag !== 'function'`이면 아무 것도 하지 않습니다. 추가 비용 0원(GA4 무료).
 
 ## 검증
 
