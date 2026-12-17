@@ -3,12 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>사진작품 자율가격 참고 시뮬레이터 | 목동AI청과 BIZ-003</title>
+<title>사진작품 자율가격 참고 시뮬레이터 | MOKDONG AI &amp; CO. (BIZ-003 v2.1)</title>
 <meta name="description" content="사진작가의 경력·규격·에디션·난이도를 눌러 창작 가치의 참고가격을 가늠해 보는 시뮬레이터입니다. 공인 가격이 아니며 제작 실비는 포함하지 않습니다.">
 <meta name="theme-color" content="#e8762c">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23e8762c'/%3E%3Ctext x='32' y='45' font-size='34' text-anchor='middle' fill='%23fff' font-family='sans-serif'%3E%E2%82%A9%3C/text%3E%3C/svg%3E">
 <meta property="og:type" content="website">
-<meta property="og:title" content="사진작품 자율가격 참고 시뮬레이터">
+<meta property="og:site_name" content="MOKDONG AI &amp; CO.">
+<meta property="og:title" content="사진작품 자율가격 참고 시뮬레이터 | MOKDONG AI &amp; CO.">
 <meta property="og:description" content="경력·규격·에디션·난이도를 눌러 창작 가치의 참고가격을 가늠해 보는 시뮬레이터. 공인 가격이 아니며 제작 실비는 포함하지 않습니다.">
 <link rel="stylesheet" href="styles.css">
 </head>
@@ -17,36 +18,17 @@
 
 <header class="site-head">
   <div class="head-inner">
-    <p class="brand">목동AI청과 <span aria-hidden="true">·</span> BIZ-003</p>
-    <h1>사진작품 자율가격 참고 시뮬레이터</h1>
-    <p class="lead">경력·규격·에디션·난이도를 눌러 보면 창작 가치의 <strong>참고가격</strong>이 바로 계산됩니다. 버튼만 누르면 되고, 입력한 내용은 어디에도 저장·전송되지 않습니다.</p>
+    <p class="brand">MOKDONG AI &amp; CO. <span aria-hidden="true">·</span> BIZ-003</p>
+    <h1>사진작품 자율가격 참고 시뮬레이터 <span class="version-tag" id="version-badge" title="현재 버전">v2.1</span></h1>
+    <p class="lead">경력·규격·에디션·난이도를 눌러 보면 창작 가치의 <strong>참고가격</strong>이 바로 계산됩니다. 해당하는 항목의 버튼을 누르시면 상단 가격에 실시간으로 반영됩니다.</p>
     <p class="badge-row"><span class="badge">정책 최종 승인 전 · 참고용 시뮬레이터</span><span class="badge badge-quiet">제작 실비(인화·액자·운송) 별도</span></p>
   </div>
 </header>
 
 <main id="app">
-  <section class="panel mode-panel" aria-labelledby="mode-h">
-    <div class="mode-top">
-      <h2 id="mode-h">비교 기준</h2>
-      <button type="button" class="ghost-btn" id="reset-btn">모두 초기화</button>
-    </div>
-    <div class="preset" role="group" aria-label="가격 기준 선택">
-      <button type="button" class="preset-btn" data-preset="legacy" aria-pressed="false">
-        <span class="preset-name">원안 (2021)</span>
-        <span class="preset-desc">엑셀 원본 그대로 · 기본 100점 미반영</span>
-      </button>
-      <button type="button" class="preset-btn" data-preset="v2" aria-pressed="true">
-        <span class="preset-name">권고안 v2</span>
-        <span class="preset-desc">권장 설정 · 기본 100점·배타 그룹·물가 보정</span>
-      </button>
-    </div>
-    <div class="switch-grid">
-      <label class="switch"><input type="checkbox" id="opt-base100"><span>기본 100점 반영 <em>+10만 원</em></span></label>
-      <label class="switch"><input type="checkbox" id="opt-groups"><span>배타 그룹 적용 <em>중복 제외</em></span></label>
-      <label class="switch"><input type="checkbox" id="opt-cpi"><span>물가 보정 <em>+17.5%</em></span></label>
-    </div>
-    <p class="hint" id="mode-hint"></p>
-  </section>
+  <div class="toolbar">
+    <button type="button" class="ghost-btn" id="reset-btn">모두 초기화</button>
+  </div>
 
   <div class="layout">
     <div class="col-controls">
@@ -56,7 +38,7 @@
           <span class="panel-note">17종 · inch / cm</span>
         </div>
         <div class="size-grid" id="size-grid" role="group" aria-label="작품 규격 선택"></div>
-        <p class="hint">가로×세로 inch 기준입니다. 원안은 20×24in(480 in²)를 기준으로 면적 비례로 환산했습니다.</p>
+        <p class="hint">가로×세로 inch 기준입니다. 20×24in(480 in²)를 기준으로 면적 비례로 환산했습니다.</p>
       </section>
 
       <section class="panel" aria-labelledby="career-h">
@@ -109,7 +91,7 @@
           <span class="panel-note">대표 승인 대기</span>
         </div>
         <ul class="policy-list" id="policy-list"></ul>
-        <p class="hint">위 <strong>원안 / 권고안</strong> 버튼을 눌러 두 기준을 즉시 오갈 수 있습니다. 값은 모두 참고용입니다.</p>
+        <p class="hint">표시값은 지금 계산에 적용 중인 <strong>권고 기준</strong>입니다. 대표 승인으로 정책이 확정되면 그 값이 초기값이 됩니다.</p>
       </section>
     </div>
 
@@ -119,14 +101,8 @@
           <h2 id="result-h">참고가격</h2>
           <span class="chip" id="result-size">20×24 in</span>
         </div>
-        <p class="result-price"><output id="result-price" aria-live="polite">200,000</output><span class="won">원</span></p>
+        <p class="result-price"><output id="result-price" aria-live="polite">352,500</output><span class="won">원</span></p>
         <p class="result-sub" id="result-sub"></p>
-        <dl class="compare">
-          <div><dt>원안(2021) 기준</dt><dd id="cmp-legacy">200,000원</dd></div>
-          <div><dt>현재 설정</dt><dd><span id="cmp-now-value">200,000원</span> <span class="delta" id="cmp-delta"></span></dd></div>
-          <div><dt>20×24 기준</dt><dd id="cmp-base">200,000원</dd></div>
-        </dl>
-        <p class="hint">차이율은 아래 표시가격(원 단위 미만 절사) 기준입니다.</p>
         <details class="breakdown" id="breakdown" open>
           <summary>계산 근거</summary>
           <ol id="breakdown-list"></ol>
@@ -138,12 +114,13 @@
   </div>
 </main>
 
-<footer class="site-foot">
+<footer class="site-foot" lang="en">
   <div class="foot-inner">
-    <p><strong>산식</strong> 원안은 <code>(200,000 + 1,000 × 경력점수) × 가로 × 세로 ÷ 480</code>입니다. 권고안은 같은 식에 <strong>기본 100점을 경력점수에 가산</strong>하고(×1,000원), 그 결과에 <strong>물가 보정(CPI)·에디션 계수·난이도</strong>를 차례로 <strong>곱합니다</strong>: <code>(200,000 + (100 + 배타 적용 경력점수) × 1,000) × (가로 × 세로 ÷ 480) × (1 + CPI) × 에디션 계수 × (1 + 난이도)</code>. 모든 값은 원 단위 미만을 절사해 표시하며 반올림 정책은 미정입니다.</p>
-    <p><strong>근거 자료</strong> 표준작품가격표(수정).xlsx(2021), legacy_cells.csv, BIZ-003-policy-draft-v01.json, BIZ-003-policy-v02-override.json. 에디션 가감은 원안 메모(단 1점 +30% / 5~9점 −10% / 10점 이상 −20%)를 수식에 연결한 참고값이고, 난이도 계수는 3인 심의 전 임시값입니다.</p>
-    <p>개인정보를 받지 않습니다. 입력값은 브라우저 안에서만 계산되고 저장·전송되지 않습니다. · 목동AI청과 BIZ-003 · 2026-12-17</p>
-    <noscript><p>이 시뮬레이터는 자바스크립트가 필요합니다. 브라우저 설정에서 스크립트를 허용해 주세요.</p></noscript>
+    <p><strong>Formula</strong> <code>(200,000 + (100 + S′) × 1,000) × (width × height ÷ 480) × (1 + CPI) × edition factor × (1 + difficulty)</code>. The base 100 points are <strong>added to the career score</strong> and multiplied by 1,000 KRW; the resulting amount is multiplied <strong>only by CPI, the edition factor and difficulty</strong>. All displayed values are truncated below one won; the rounding policy is not yet fixed.</p>
+    <p><strong>Sources</strong> Standard artwork price table (revised).xlsx (2021), legacy_cells.csv, BIZ-003-policy-draft-v01.json, BIZ-003-policy-v02-override.json. Edition adjustments follow the 2021 memo (single print +30% / 5–9 prints −10% / 10 prints or more −20%); difficulty factors are provisional until the three-member review.</p>
+    <p><strong>Disclaimer</strong> Reference only. This is not an official, appraised or binding transaction price. Production costs (printing, framing, shipping), fees and taxes are not included, and the actual price is agreed freely between the artist and the buyer.</p>
+    <p>MOKDONG AI &amp; CO. · BIZ-003 · v2.1 · 2026-12-17</p>
+    <noscript><p>This simulator requires JavaScript. Please allow scripts in your browser settings.</p></noscript>
   </div>
 </footer>
 

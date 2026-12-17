@@ -1,6 +1,6 @@
 // BIZ-003 화면 조립 — DOM 은 textContent / createElement 로만 만든다.
-import { ITEMS, CATEGORIES, GROUPS, SIZES, EDITIONS, DIFFICULTIES, CPI, POLICY_ITEMS, DEFAULT_SIZE } from './data.js';
-import { calculateTable, computeScore, v2Preset, legacyPreset, PricingError } from './engine.js';
+import { ITEMS, CATEGORIES, GROUPS, SIZES, EDITIONS, DIFFICULTIES, POLICY_ITEMS, DEFAULT_SIZE } from './data.js';
+import { calculateTable, computeScore, v2Preset, PricingError } from './engine.js';
 
 const GROUP_LABEL = new Map(GROUPS.map((group) => [group.id, group.label]));
 const GROUP_SHORT = new Map(GROUPS.map((group) => [group.id, group.short]));
@@ -9,6 +9,8 @@ const won = (value) => `${Math.trunc(value).toLocaleString('ko-KR')}원`;
 const plain = (value) => Math.trunc(value).toLocaleString('ko-KR');
 const cm = (inch) => Math.round(inch * 2.54);
 
+/* 화면은 권고안 v2 단일 모드로만 가동한다. 원안(2021) 호환 계산은 엔진
+   (engine.js)에 그대로 남아 회귀 시험을 지탱하고, 화면에는 노출하지 않는다. */
 const state = { selected: new Set(), sizeId: DEFAULT_SIZE, options: v2Preset() };
 
 const el = (tag, className, text) => {
@@ -25,14 +27,6 @@ function notice(message) {
 
 function clearNotice() {
   document.getElementById('notice').textContent = '';
-}
-
-function presetOf(options) {
-  const same = (a, b) => ['basePoints', 'exclusiveGroups', 'cpiRate', 'editionId', 'difficultyId']
-    .every((key) => a[key] === b[key]);
-  if (same(options, legacyPreset())) return 'legacy';
-  if (same(options, v2Preset())) return 'v2';
-  return 'custom';
 }
 
 /* 현재 선택 전체를 한 번에 계산한다. 본 계산과 17규격 일괄 계산을 같은 시도에 묶어,
@@ -111,12 +105,12 @@ function careerRow(item) {
   return row;
 }
 
-/* 배타 그룹이 켜져 있어도 입력은 모두 보존한다. 어떤 항목이 점수에 반영되는지는
-   엔진(computeScore)이 최고점으로 정하고, 화면은 제외된 항목을 표시만 한다(FIX-01). */
+/* 배타 그룹은 항상 켜져 있다. 입력은 모두 보존하고, 어떤 항목이 점수에 반영되는지는
+   엔진(computeScore)이 최고점으로 정하며, 화면은 제외된 항목을 표시만 한다(FIX-01). */
 function onToggle(item, box) {
   if (box.checked) {
     state.selected.add(item.id);
-    if (state.options.exclusiveGroups && item.group) {
+    if (item.group) {
       const selected = [...state.selected];
       const siblings = selected.filter((id) => id !== item.id && ITEMS.find((other) => other.id === id).group === item.group);
       const score = computeScore(selected, true);
@@ -199,14 +193,6 @@ function paintResult(result) {
     `${size.width}×${size.height}in · ${size.areaIn2.toLocaleString('ko-KR')} in² (${Math.round(size.areaCm2).toLocaleString('ko-KR')} cm²) · 경력 ${result.appliedScore}점`
     + (result.excluded.length ? ` (선택 ${result.rawScore}점 중 ${result.rawScore - result.appliedScore}점 제외)` : '');
 
-  document.getElementById('cmp-legacy').textContent = won(result.legacyPriceDisplay);
-  document.getElementById('cmp-now-value').textContent = won(result.priceDisplay);
-  const delta = document.getElementById('cmp-delta');
-  const diff = result.deltaPctDisplay;
-  delta.textContent = Math.abs(diff) < 0.05 ? '변동 없음' : `${diff > 0 ? '+' : ''}${diff.toFixed(1)}%`;
-  delta.className = `delta ${diff > 0.05 ? 'up' : diff < -0.05 ? 'down' : ''}`;
-  document.getElementById('cmp-base').textContent = won(result.baseUnit);
-
   const list = document.getElementById('breakdown-list');
   const rows = result.steps.map((step) => {
     const li = el('li');
@@ -220,7 +206,7 @@ function paintResult(result) {
     notes.push(`배타 그룹 중복 ${result.excluded.length}건 제외(${result.excluded.map((item) => item.label).join(', ')})`);
   }
   if (!result.edition.applied) notes.push('에디션 가감 미적용(수량 미확정)');
-  notes.push('1원 미만 절사 · 차이율은 절사 후 표시가 기준');
+  notes.push('1원 미만 절사');
   document.getElementById('breakdown-note').textContent = notes.join(' · ');
 }
 
@@ -237,39 +223,16 @@ function paintCareers(result) {
   document.getElementById('career-count').textContent = `${state.selected.size} / 40개`;
 }
 
-/* 설정 상태만으로 정해지는 표시(프리셋·토글·안내문). 계산이 실패해도 갱신한다. */
-function paintOptionHints() {
-  document.querySelectorAll('[data-preset]').forEach((button) => {
-    button.setAttribute('aria-pressed', String(button.dataset.preset === presetOf(state.options)));
-  });
-  document.getElementById('opt-base100').checked = state.options.basePoints === 100;
-  document.getElementById('opt-groups').checked = state.options.exclusiveGroups;
-  document.getElementById('opt-cpi').checked = state.options.cpiRate > 0;
-
-  const preset = presetOf(state.options);
-  const hints = {
-    legacy: '원안 호환 모드입니다. 원본 엑셀 산식과 오차 없이 일치하며, 기본 100점·배타 그룹·물가 보정이 꺼져 있습니다.',
-    v2: '권고안 기본 설정입니다. 기본 100점·배타 그룹·물가 보정(+17.5%)을 반영했습니다. 어느 항목이든 다시 켜고 끌 수 있습니다.',
-    custom: '직접 조합한 설정입니다. 위 버튼을 눌러 원안 또는 권고안 기본값으로 되돌릴 수 있습니다.',
-  };
-  document.getElementById('mode-hint').textContent = hints[preset];
-
-  /* 경력 그룹 안내는 배타 ON/OFF 실제 동작과 함께 바뀌어야 한다(FIX-04). */
-  const groupsOn = state.options.exclusiveGroups;
-  document.getElementById('career-hint').textContent = groupsOn
-    ? '3개 부문 40개 항목입니다. 같은 그룹(회색 칩)은 배점이 가장 높은 1개만 점수에 반영되고, 나머지는 체크를 유지한 채 점수에서 제외됩니다.'
-    : '3개 부문 40개 항목입니다. 배타 그룹이 꺼져 있어 같은 그룹 항목도 모두 중복으로 인정됩니다.';
-  document.getElementById('career-root').classList.toggle('groups-off', !groupsOn);
+/* 설정 상태만으로 정해지는 표시(경력 그룹 안내·그룹 칩). 계산이 실패해도 갱신한다. */
+function paintHints() {
+  document.getElementById('career-hint').textContent =
+    '3개 부문 40개 항목입니다. 같은 그룹(회색 칩)은 배점이 가장 높은 1개만 점수에 반영되고, 나머지는 체크를 유지한 채 점수에서 제외됩니다.';
   document.querySelectorAll('.group-chip').forEach((chip) => {
-    chip.title = groupsOn
-      ? `${GROUP_LABEL.get(chip.dataset.group)} — 배점이 가장 높은 1개만 점수에 반영됩니다`
-      : `${GROUP_LABEL.get(chip.dataset.group)} — 배타 그룹이 꺼져 있어 중복 인정`;
+    chip.title = `${GROUP_LABEL.get(chip.dataset.group)} — 배점이 가장 높은 1개만 점수에 반영됩니다`;
   });
 }
 
 function paintControls(result) {
-  paintOptionHints();
-
   document.querySelectorAll('[data-edition]').forEach((button) => {
     button.setAttribute('aria-pressed', String(button.dataset.edition === result.edition.id));
   });
@@ -309,12 +272,6 @@ function paintInvalid(error) {
   document.getElementById('result-price').textContent = '계산 불가';
   document.querySelector('.result-price .won').textContent = '';
   document.getElementById('result-sub').textContent = `계산 불가 — ${detail}`;
-  document.getElementById('cmp-legacy').textContent = '—';
-  document.getElementById('cmp-now-value').textContent = '—';
-  const delta = document.getElementById('cmp-delta');
-  delta.textContent = '계산 불가';
-  delta.className = 'delta';
-  document.getElementById('cmp-base').textContent = '—';
   document.getElementById('breakdown-list').replaceChildren();
   document.getElementById('breakdown-note').textContent = '오류로 이전 계산 결과를 지웠습니다. 입력을 바로잡으면 다시 계산됩니다.';
   document.getElementById('edition-note').textContent = '—';
@@ -328,20 +285,20 @@ function paintInvalid(error) {
     button.setAttribute('aria-label', `${size.width}×${size.height} 인치, 면적 ${size.areaIn2.toLocaleString('ko-KR')} in² — 계산 불가${active ? ', 선택됨' : ''}`);
   }
   paintTable(new Map());
-  paintOptionHints();
+  paintHints();
   paintCareers(null);
-  paintPolicy(presetOf(state.options));
+  paintPolicy();
   notice(`계산할 수 없습니다: ${detail}`);
 }
 
-function paintPolicy(preset) {
+/* 적용 중인 권고 기준 한 가지 값만 보여준다(원안 대비 비교는 화면에서 걷어냈다). */
+function paintPolicy() {
   const list = document.getElementById('policy-list');
   const rows = POLICY_ITEMS.map((policy) => {
     const li = el('li');
     li.append(
       el('span', 'policy-name', `${policy.id}. ${policy.name}`),
-      el('span', `policy-value ${preset === 'legacy' ? 'is-on' : ''}`, `원안 ${policy.legacy}`),
-      el('span', `policy-value ${preset !== 'legacy' ? 'is-on' : ''}`, `권고 ${policy.v2}`),
+      el('span', 'policy-value', policy.v2),
     );
     return li;
   });
@@ -353,25 +310,6 @@ const sizeButtons = buildSizes();
 buildCareers();
 buildEditions();
 buildDifficulty();
-
-document.querySelectorAll('[data-preset]').forEach((button) => {
-  button.addEventListener('click', () => {
-    state.options = button.dataset.preset === 'legacy' ? legacyPreset() : v2Preset();
-    clearNotice();
-    update();
-  });
-});
-
-const bindToggle = (id, apply) => {
-  document.getElementById(id).addEventListener('change', (event) => {
-    state.options = apply(state.options, event.target.checked);
-    clearNotice();
-    update();
-  });
-};
-bindToggle('opt-base100', (options, on) => ({ ...options, basePoints: on ? 100 : 0 }));
-bindToggle('opt-groups', (options, on) => ({ ...options, exclusiveGroups: on }));
-bindToggle('opt-cpi', (options, on) => ({ ...options, cpiRate: on ? CPI.rate : 0 }));
 
 document.getElementById('reset-btn').addEventListener('click', () => {
   state.selected.clear();
@@ -393,7 +331,8 @@ function update() {
   paintCareers(result);
   paintControls(result);
   paintTable(priceById);
-  paintPolicy(presetOf(state.options));
+  paintHints();
+  paintPolicy();
 }
 
 update();
