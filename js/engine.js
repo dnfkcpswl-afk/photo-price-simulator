@@ -156,6 +156,12 @@ export function calculate(input, fallbackOptions) {
 
   const price = areaValue * (1 + cpiRate) * editionFactor * (1 + difficultyRate);
   const legacy = scaleByArea(referenceValue(0, score.rawScore), size.width, size.height);
+  // 화면은 원 단위 미만을 절사해 표시한다. 차이율도 같은 표시가 기준으로 계산해
+  // 화면에 보이는 두 숫자와 차이율이 어긋나지 않게 한다(FIX-03).
+  // 절사 전 원시값(price·legacyPrice·deltaPct)은 원안 회귀시험·내부 검증용으로 그대로 보존한다.
+  const priceDisplay = Math.trunc(price);
+  const legacyPriceDisplay = Math.trunc(legacy);
+  const deltaPctDisplay = legacyPriceDisplay === 0 ? 0 : (priceDisplay / legacyPriceDisplay - 1) * 100;
 
   return {
     selected,
@@ -170,9 +176,13 @@ export function calculate(input, fallbackOptions) {
     baseUnit,
     areaValue,
     price,
+    priceDisplay,
     productionCostIncluded: false,
     legacyPrice: legacy,
+    legacyPriceDisplay,
     deltaPct: legacy === 0 ? 0 : (price / legacy - 1) * 100,
+    deltaPctDisplay,
+    displayRounding: '원 단위 미만 절사 · 차이율은 표시가 기준',
     steps: [
       { id: 'base', label: `기준가 ${BASE_VALUE.toLocaleString('ko-KR')}원`, value: BASE_VALUE },
       { id: 'score', label: `경력 배점 ${options.basePoints + appliedScore}점 × 1,000원`, value: baseUnit },
@@ -186,6 +196,15 @@ export function calculate(input, fallbackOptions) {
 
 export function priceForSize(state, sizeId) {
   return calculate({ selected: state.selected, sizeId, options: state.options }).price;
+}
+
+/** 17규격 일괄 계산. 하나라도 실패하면 PricingError 를 그대로 던져
+ *  화면이 이전 결과를 남기지 않고 계산 불가 상태로 넘어가게 한다(FIX-05). */
+export function calculateTable(input, fallbackOptions) {
+  if (!input || typeof input !== 'object' || Array.isArray(input)) {
+    fail('INVALID_INPUT', '입력 는 객체여야 합니다');
+  }
+  return SIZES.map((size) => calculate({ ...input, sizeId: size.id }, fallbackOptions));
 }
 
 export function sumMaxScore(ids) {

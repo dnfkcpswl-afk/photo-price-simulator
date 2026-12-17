@@ -1,9 +1,10 @@
 // BIZ-003 화면 조립 — DOM 은 textContent / createElement 로만 만든다.
 import { ITEMS, CATEGORIES, GROUPS, SIZES, EDITIONS, DIFFICULTIES, CPI, POLICY_ITEMS, DEFAULT_SIZE } from './data.js';
-import { calculate, v2Preset, legacyPreset, PricingError } from './engine.js';
+import { calculateTable, computeScore, v2Preset, legacyPreset, PricingError } from './engine.js';
 
 const GROUP_LABEL = new Map(GROUPS.map((group) => [group.id, group.label]));
 const GROUP_SHORT = new Map(GROUPS.map((group) => [group.id, group.short]));
+const SIZE_BY_ID = new Map(SIZES.map((size) => [size.id, size]));
 const won = (value) => `${Math.trunc(value).toLocaleString('ko-KR')}원`;
 const plain = (value) => Math.trunc(value).toLocaleString('ko-KR');
 const cm = (inch) => Math.round(inch * 2.54);
@@ -34,14 +35,16 @@ function presetOf(options) {
   return 'custom';
 }
 
-function safeCalculate() {
+/* 현재 선택 전체를 한 번에 계산한다. 본 계산과 17규격 일괄 계산을 같은 시도에 묶어,
+   한 규격이라도 실패하면 이전 결과를 모두 무효화한다(FIX-05). */
+function computeAll() {
   try {
-    return calculate({ selected: [...state.selected], sizeId: state.sizeId, options: state.options });
+    const table = calculateTable({ selected: [...state.selected], sizeId: state.sizeId, options: state.options });
+    const result = table.find((row) => row.size.id === state.sizeId) || table[0];
+    const priceById = new Map(table.map((row) => [row.size.id, row.priceDisplay]));
+    return { result, priceById, error: null };
   } catch (error) {
-    if (error instanceof PricingError) {
-      notice(`계산할 수 없습니다: ${error.detail || error.code}`);
-      return null;
-    }
+    if (error instanceof PricingError) return { result: null, priceById: null, error };
     throw error;
   }
 }
@@ -70,13 +73,19 @@ function buildSizes() {
   return buttons;
 }
 
-function paintSizes(buttons, priceById, result) {
+function sizeLabel(size, price, active) {
+  return `${size.width}×${size.height} 인치, 면적 ${size.areaIn2.toLocaleString('ko-KR')} in² 기준 참고가 ${won(price)}${active ? ', 선택됨' : ''}`;
+}
+
+/* 각 버튼은 자기 규격의 면적을 안내한다(FIX-02). */
+function paintSizes(buttons, priceById) {
   for (const button of buttons) {
+    const size = SIZE_BY_ID.get(button.dataset.size);
     const active = button.dataset.size === state.sizeId;
     button.setAttribute('aria-pressed', String(active));
     const price = priceById.get(button.dataset.size);
     button.querySelector('.size-price').textContent = won(price);
-    button.setAttribute('aria-label', `${button.querySelector('.size-in').textContent} 인치, 면적 ${result.size.areaIn2} in² 기준 참고가 ${won(price)}${active ? ', 선택됨' : ''}`);
+    button.setAttribute('aria-label', sizeLabel(size, price, active));
   }
 }
 
@@ -91,33 +100,39 @@ function careerRow(item) {
   box.addEventListener('change', () => onToggle(item, box));
   const text = el('span', 'career-label', item.label);
   text.append(el('span', 'pts', `${item.points}점`));
-  row.append(box, el('span', 'box'), text);
+  row.append(box, el('span', 'box'), text, el('span', 'excluded-badge', '점수 제외'));
   if (item.group) {
     const chip = el('span', 'group-chip', GROUP_SHORT.get(item.group));
-    chip.title = `${GROUP_LABEL.get(item.group)} — 이 그룹은 1개만 인정됩니다`;
+    chip.dataset.group = item.group;
+    chip.title = `${GROUP_LABEL.get(item.group)} — 배점이 가장 높은 1개만 점수에 반영됩니다`;
     row.append(chip);
   }
   row.dataset.id = item.id;
   return row;
 }
 
+/* 배타 그룹이 켜져 있어도 입력은 모두 보존한다. 어떤 항목이 점수에 반영되는지는
+   엔진(computeScore)이 최고점으로 정하고, 화면은 제외된 항목을 표시만 한다(FIX-01). */
 function onToggle(item, box) {
   if (box.checked) {
+    state.selected.add(item.id);
     if (state.options.exclusiveGroups && item.group) {
-      const rival = ITEMS.find((other) => other.group === item.group
-        && other.id !== item.id && state.selected.has(other.id));
-      if (rival) {
-        state.selected.delete(rival.id);
-        const rivalBox = document.getElementById(`item-${rival.id}`);
-        if (rivalBox) rivalBox.checked = false;
-        notice(`같은 그룹(${GROUP_LABEL.get(item.group)})은 1개만 인정되어 '${rival.label}'을(를) 해제했습니다.`);
+      const selected = [...state.selected];
+      const siblings = selected.filter((id) => id !== item.id && ITEMS.find((other) => other.id === id).group === item.group);
+      const score = computeScore(selected, true);
+      const winner = score.applied.find((entry) => entry.group === item.group);
+      if (siblings.length === 0) {
+        clearNotice();
+      } else if (winner && winner.id === item.id) {
+        notice(`같은 그룹(${GROUP_LABEL.get(item.group)})은 배점이 가장 높은 1개만 인정됩니다. '${item.label}'(${item.points}점)이 반영되고 나머지 ${siblings.length}건은 체크를 유지한 채 점수에서 제외됩니다.`);
+      } else if (winner) {
+        notice(`같은 그룹(${GROUP_LABEL.get(item.group)})은 배점이 가장 높은 1개만 인정됩니다. '${winner.label}'(${winner.points}점)이 반영되고 '${item.label}'(${item.points}점)은 체크를 유지한 채 점수에서 제외됩니다.`);
       } else {
         clearNotice();
       }
     } else {
       clearNotice();
     }
-    state.selected.add(item.id);
   } else {
     state.selected.delete(item.id);
     clearNotice();
@@ -176,16 +191,17 @@ function buildDifficulty() {
 /* ---------- 결과 ---------- */
 function paintResult(result) {
   const { size } = result;
+  document.getElementById('result-panel').classList.remove('is-invalid');
   document.getElementById('result-size').textContent = `${size.width}×${size.height} in`;
-  document.getElementById('result-price').textContent = plain(result.price);
+  document.getElementById('result-price').textContent = plain(result.priceDisplay);
   document.getElementById('result-sub').textContent =
-    `${size.width}×${size.height}in · ${size.areaIn2} in² (${Math.round(size.areaCm2).toLocaleString('ko-KR')} cm²) · 경력 ${result.appliedScore}점`
+    `${size.width}×${size.height}in · ${size.areaIn2.toLocaleString('ko-KR')} in² (${Math.round(size.areaCm2).toLocaleString('ko-KR')} cm²) · 경력 ${result.appliedScore}점`
     + (result.excluded.length ? ` (선택 ${result.rawScore}점 중 ${result.rawScore - result.appliedScore}점 제외)` : '');
 
-  document.getElementById('cmp-legacy').textContent = won(result.legacyPrice);
-  document.getElementById('cmp-now-value').textContent = won(result.price);
+  document.getElementById('cmp-legacy').textContent = won(result.legacyPriceDisplay);
+  document.getElementById('cmp-now-value').textContent = won(result.priceDisplay);
   const delta = document.getElementById('cmp-delta');
-  const diff = result.deltaPct;
+  const diff = result.deltaPctDisplay;
   delta.textContent = Math.abs(diff) < 0.05 ? '변동 없음' : `${diff > 0 ? '+' : ''}${diff.toFixed(1)}%`;
   delta.className = `delta ${diff > 0.05 ? 'up' : diff < -0.05 ? 'down' : ''}`;
   document.getElementById('cmp-base').textContent = won(result.baseUnit);
@@ -203,29 +219,55 @@ function paintResult(result) {
     notes.push(`배타 그룹 중복 ${result.excluded.length}건 제외(${result.excluded.map((item) => item.label).join(', ')})`);
   }
   if (!result.edition.applied) notes.push('에디션 가감 미적용(수량 미확정)');
-  notes.push('1원 미만 절사');
+  notes.push('1원 미만 절사 · 차이율은 절사 후 표시가 기준');
   document.getElementById('breakdown-note').textContent = notes.join(' · ');
 }
 
 function paintCareers(result) {
+  const excludedIds = new Set(result ? result.excluded.map((entry) => entry.id) : []);
   for (const item of ITEMS) {
     const row = document.querySelector(`.career-item[data-id="${item.id}"]`);
     if (!row) continue;
-    const excluded = result.excluded.some((entry) => entry.id === item.id);
+    const excluded = excludedIds.has(item.id);
     row.classList.toggle('is-excluded', excluded);
     row.classList.toggle('is-on', state.selected.has(item.id));
-    row.title = excluded ? '같은 그룹에 더 높은 배점이 있어 제외되었습니다' : '';
+    row.title = excluded ? '같은 그룹에 더 높은 배점이 있어 점수에서 제외되었습니다(체크는 유지)' : '';
   }
   document.getElementById('career-count').textContent = `${state.selected.size} / 40개`;
 }
 
-function paintControls(result) {
+/* 설정 상태만으로 정해지는 표시(프리셋·토글·안내문). 계산이 실패해도 갱신한다. */
+function paintOptionHints() {
   document.querySelectorAll('[data-preset]').forEach((button) => {
     button.setAttribute('aria-pressed', String(button.dataset.preset === presetOf(state.options)));
   });
   document.getElementById('opt-base100').checked = state.options.basePoints === 100;
   document.getElementById('opt-groups').checked = state.options.exclusiveGroups;
   document.getElementById('opt-cpi').checked = state.options.cpiRate > 0;
+
+  const preset = presetOf(state.options);
+  const hints = {
+    legacy: '원안 호환 모드입니다. 원본 엑셀 산식과 오차 없이 일치하며, 기본 100점·배타 그룹·물가 보정이 꺼져 있습니다.',
+    v2: '권고안 기본 설정입니다. 기본 100점·배타 그룹·물가 보정(+17.5%)을 반영했습니다. 어느 항목이든 다시 켜고 끌 수 있습니다.',
+    custom: '직접 조합한 설정입니다. 위 버튼을 눌러 원안 또는 권고안 기본값으로 되돌릴 수 있습니다.',
+  };
+  document.getElementById('mode-hint').textContent = hints[preset];
+
+  /* 경력 그룹 안내는 배타 ON/OFF 실제 동작과 함께 바뀌어야 한다(FIX-04). */
+  const groupsOn = state.options.exclusiveGroups;
+  document.getElementById('career-hint').textContent = groupsOn
+    ? '3개 부문 40개 항목입니다. 같은 그룹(회색 칩)은 배점이 가장 높은 1개만 점수에 반영되고, 나머지는 체크를 유지한 채 점수에서 제외됩니다.'
+    : '3개 부문 40개 항목입니다. 배타 그룹이 꺼져 있어 같은 그룹 항목도 모두 중복으로 인정됩니다.';
+  document.getElementById('career-root').classList.toggle('groups-off', !groupsOn);
+  document.querySelectorAll('.group-chip').forEach((chip) => {
+    chip.title = groupsOn
+      ? `${GROUP_LABEL.get(chip.dataset.group)} — 배점이 가장 높은 1개만 점수에 반영됩니다`
+      : `${GROUP_LABEL.get(chip.dataset.group)} — 배타 그룹이 꺼져 있어 중복 인정`;
+  });
+}
+
+function paintControls(result) {
+  paintOptionHints();
 
   document.querySelectorAll('[data-edition]').forEach((button) => {
     button.setAttribute('aria-pressed', String(button.dataset.edition === result.edition.id));
@@ -238,14 +280,6 @@ function paintControls(result) {
   select.value = result.difficulty.id;
   document.getElementById('diff-hint').textContent = DIFFICULTIES
     .find((level) => level.id === result.difficulty.id).memo;
-
-  const preset = presetOf(state.options);
-  const hints = {
-    legacy: '원안 호환 모드입니다. 원본 엑셀 산식과 오차 없이 일치하며, 기본 100점·배타 그룹·물가 보정이 꺼져 있습니다.',
-    v2: '권고안 기본 설정입니다. 기본 100점·배타 그룹·물가 보정(+17.5%)을 반영했습니다. 어느 항목이든 다시 켜고 끌 수 있습니다.',
-    custom: '직접 조합한 설정입니다. 위 버튼을 눌러 원안 또는 권고안 기본값으로 되돌릴 수 있습니다.',
-  };
-  document.getElementById('mode-hint').textContent = hints[preset];
 }
 
 function paintTable(priceById) {
@@ -258,12 +292,44 @@ function paintTable(priceById) {
     th.scope = 'row';
     tr.append(
       th,
-      el('td', null, `${size.areaIn2} in²`),
-      el('td', 'num', won(price)),
+      el('td', null, `${size.areaIn2.toLocaleString('ko-KR')} in²`),
+      el('td', 'num', price === undefined ? '계산 불가' : won(price)),
     );
     return tr;
   });
   body.replaceChildren(...rows);
+}
+
+/* 계산이 실패하면 이전 금액을 지우고 계산 불가 상태를 보여준다(FIX-05). */
+function paintInvalid(error) {
+  const detail = error.detail || error.code;
+  document.getElementById('result-panel').classList.add('is-invalid');
+  document.getElementById('result-size').textContent = '—';
+  document.getElementById('result-price').textContent = '—';
+  document.getElementById('result-sub').textContent = `계산 불가 — ${detail}`;
+  document.getElementById('cmp-legacy').textContent = '—';
+  document.getElementById('cmp-now-value').textContent = '—';
+  const delta = document.getElementById('cmp-delta');
+  delta.textContent = '계산 불가';
+  delta.className = 'delta';
+  document.getElementById('cmp-base').textContent = '—';
+  document.getElementById('breakdown-list').replaceChildren();
+  document.getElementById('breakdown-note').textContent = '오류로 이전 계산 결과를 지웠습니다. 입력을 바로잡으면 다시 계산됩니다.';
+  document.getElementById('edition-note').textContent = '—';
+  document.getElementById('diff-hint').textContent = '난이도 값을 확인해 주세요';
+
+  for (const button of sizeButtons) {
+    const size = SIZE_BY_ID.get(button.dataset.size);
+    const active = button.dataset.size === state.sizeId;
+    button.setAttribute('aria-pressed', String(active));
+    button.querySelector('.size-price').textContent = '—';
+    button.setAttribute('aria-label', `${size.width}×${size.height} 인치, 면적 ${size.areaIn2.toLocaleString('ko-KR')} in² — 계산 불가${active ? ', 선택됨' : ''}`);
+  }
+  paintTable(new Map());
+  paintOptionHints();
+  paintCareers(null);
+  paintPolicy(presetOf(state.options));
+  notice(`계산할 수 없습니다: ${detail}`);
 }
 
 function paintPolicy(preset) {
@@ -315,12 +381,13 @@ document.getElementById('reset-btn').addEventListener('click', () => {
 });
 
 function update() {
-  const result = safeCalculate();
-  if (!result) return;
-  const priceById = new Map(SIZES.map((size) => [size.id,
-    calculate({ selected: [...state.selected], sizeId: size.id, options: state.options }).price]));
+  const { result, priceById, error } = computeAll();
+  if (error) {
+    paintInvalid(error);
+    return;
+  }
   paintResult(result);
-  paintSizes(sizeButtons, priceById, result);
+  paintSizes(sizeButtons, priceById);
   paintCareers(result);
   paintControls(result);
   paintTable(priceById);

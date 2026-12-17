@@ -64,7 +64,7 @@
           <h2 id="career-h"><span class="step-no">2</span> 경력</h2>
           <span class="panel-note" id="career-count">0 / 40개</span>
         </div>
-        <p class="hint">3개 부문 40개 항목입니다. 같은 그룹(회색 표시)은 배점이 가장 높은 1개만 인정됩니다.</p>
+        <p class="hint" id="career-hint">3개 부문 40개 항목입니다. 같은 그룹(회색 칩)은 배점이 가장 높은 1개만 점수에 반영되고, 나머지는 체크를 유지한 채 점수에서 제외됩니다.</p>
         <div id="career-root" class="career-root"></div>
         <p class="notice" id="notice" role="status" aria-live="polite"></p>
       </section>
@@ -126,6 +126,7 @@
           <div><dt>현재 설정</dt><dd><span id="cmp-now-value">200,000원</span> <span class="delta" id="cmp-delta"></span></dd></div>
           <div><dt>20×24 기준</dt><dd id="cmp-base">200,000원</dd></div>
         </dl>
+        <p class="hint">차이율은 아래 표시가격(원 단위 미만 절사) 기준입니다.</p>
         <details class="breakdown" id="breakdown" open>
           <summary>계산 근거</summary>
           <ol id="breakdown-list"></ol>
@@ -139,7 +140,7 @@
 
 <footer class="site-foot">
   <div class="foot-inner">
-    <p><strong>산식</strong> 원안은 <code>(200,000 + 1,000 × 경력점수) × 가로 × 세로 ÷ 480</code>, 권고안은 여기에 기본 100점·물가 보정·에디션·난이도를 곱합니다. 모든 값은 원 단위 미만을 절사해 표시하며 반올림 정책은 미정입니다.</p>
+    <p><strong>산식</strong> 원안은 <code>(200,000 + 1,000 × 경력점수) × 가로 × 세로 ÷ 480</code>입니다. 권고안은 같은 식에 <strong>기본 100점을 경력점수에 가산</strong>하고(×1,000원), 그 결과에 <strong>물가 보정(CPI)·에디션 계수·난이도</strong>를 차례로 <strong>곱합니다</strong>: <code>(200,000 + (100 + 배타 적용 경력점수) × 1,000) × (가로 × 세로 ÷ 480) × (1 + CPI) × 에디션 계수 × (1 + 난이도)</code>. 모든 값은 원 단위 미만을 절사해 표시하며 반올림 정책은 미정입니다.</p>
     <p><strong>근거 자료</strong> 표준작품가격표(수정).xlsx(2021), legacy_cells.csv, BIZ-003-policy-draft-v01.json, BIZ-003-policy-v02-override.json. 에디션 가감은 원안 메모(단 1점 +30% / 5~9점 −10% / 10점 이상 −20%)를 수식에 연결한 참고값이고, 난이도 계수는 3인 심의 전 임시값입니다.</p>
     <p>개인정보를 받지 않습니다. 입력값은 브라우저 안에서만 계산되고 저장·전송되지 않습니다. · 목동AI청과 BIZ-003 · 2026-12-17</p>
     <noscript><p>이 시뮬레이터는 자바스크립트가 필요합니다. 브라우저 설정에서 스크립트를 허용해 주세요.</p></noscript>

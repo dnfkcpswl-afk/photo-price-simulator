@@ -160,6 +160,14 @@ main { max-width: 1080px; margin: 0 auto; padding: 16px 12px 40px; }
 .career-item.is-on { border-color: #f0c39c; background: #fffaf4; }
 .career-item.is-excluded { opacity: 0.55; }
 .career-item.is-excluded .career-label { text-decoration: line-through; }
+/* 체크는 유지되지만 점수에서 빠진 항목임을 눈으로도 구분한다(FIX-01). */
+.excluded-badge {
+  display: none; flex: 0 0 auto; font-size: 0.64rem; font-weight: 700; color: #8a4a12;
+  background: #f7e2cd; border-radius: 999px; padding: 2px 7px; white-space: nowrap;
+}
+.career-item.is-excluded .excluded-badge { display: inline-block; }
+.career-item.is-excluded .pts { text-decoration: line-through; }
+.career-root.groups-off .group-chip { opacity: 0.45; }
 
 .notice {
   min-height: 1.2em; margin-top: 10px; color: var(--accent-dark); font-size: 0.82rem; font-weight: 600;
@@ -204,6 +212,9 @@ tr.is-active th { color: var(--accent-dark); }
 
 /* ---------- result ---------- */
 .result { border-color: #f2cdae; background: linear-gradient(180deg, #fff8f0 0%, #fffdfa 60%); }
+.result.is-invalid { border-color: #d9b7a2; background: linear-gradient(180deg, #f7efe9 0%, #fffdfa 60%); }
+.result.is-invalid .result-price { color: #a08c7a; }
+.result.is-invalid .result-sub { color: #a3541c; font-weight: 600; }
 .result-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .chip { background: #efe6da; color: #5f5142; border-radius: 999px; padding: 3px 10px; font-size: 0.78rem; font-weight: 600; }
 .result-price {
