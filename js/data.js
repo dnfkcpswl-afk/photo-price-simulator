@@ -106,7 +106,8 @@ export const DIFFICULTIES = [
 export const DIFFICULTY_SCALE_ORDER = ['low', 'normal', 'high', 'veryhigh'];
 export const DIFFICULTY_DEFAULT = 'none';
 
-// 국가데이터처 CPI 2021년 102.50 → 2026년 11월 120.40 (누적 +17.5%)
+// 국가데이터처 CPI 2021년 102.50 → 2026년 11월 120.40
+// (120.40 ÷ 102.50 − 1 = +17.46% → 소수 첫째 자리 반올림 +17.5% 적용, 수치 변경 없음)
 export const CPI = {
   rate: 0.175,
   from: '2021년 102.50',
@@ -120,7 +121,7 @@ export const POLICY_ITEMS = [
   { id: 2, name: '기본 100점', value: '반영 (30만 원 출발)' },
   { id: 3, name: '평가 대상', value: '사진작가 전체' },
   { id: 4, name: '경력 중복', value: '13개 배타 그룹 적용' },
-  { id: 5, name: '기준원가·물가', value: 'CPI +17.5% 보정' },
+  { id: 5, name: '기준원가·물가', value: 'CPI +17.5% 보정 (120.40 ÷ 102.50 − 1 = +17.46% 반올림)' },
   { id: 6, name: '에디션·난이도', value: '산식에 반영 (참고값)' },
   { id: 7, name: '제도 성격·명칭', value: '자율 참고가격' },
 ];

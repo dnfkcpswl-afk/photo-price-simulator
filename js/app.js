@@ -81,7 +81,7 @@ function paintResult(result) {
   document.getElementById('sum-size').textContent = `${size.width} × ${size.height} inch (${size.areaIn2.toLocaleString('ko-KR')} in²)`;
   document.getElementById('sum-edition').textContent = result.edition.applied
     ? `${result.edition.label} (×${result.edition.factor.toFixed(2)})`
-    : `${result.edition.label} (가감 없음)`;
+    : `${result.edition.label} (×1.00 · 가감 없음)`;
   document.getElementById('sum-difficulty').textContent = result.difficulty.applied
     ? `${result.difficulty.label.split(' (')[0]} (×${(1 + result.difficulty.rate).toFixed(2)})`
     : result.difficulty.label;
@@ -99,7 +99,8 @@ function paintResult(result) {
   if (result.excluded.length) {
     notes.push(`배타 그룹 중복 ${result.excluded.length}건 제외(${result.excluded.map((item) => item.label).join(', ')})`);
   }
-  if (!result.edition.applied) notes.push('에디션 가감 미적용(수량 미확정)');
+  if (!result.edition.applied) notes.push('에디션 가감 미적용(수량 미확정 · ×1.00)');
+  notes.push('CPI +17.5% = (120.40 ÷ 102.50 − 1 = +17.46%) 소수 첫째 자리 반올림');
   notes.push('1원 미만 절사');
   document.getElementById('breakdown-note').textContent = notes.join(' · ');
 
@@ -108,7 +109,7 @@ function paintResult(result) {
   });
   document.getElementById('edition-note').textContent = result.edition.applied
     ? `×${result.edition.factor.toFixed(2)}`
-    : '가감 없음';
+    : '×1.00 (가감 없음)';
   document.querySelectorAll('[data-difficulty]').forEach((button) => {
     button.setAttribute('aria-pressed', String(button.dataset.difficulty === result.difficulty.id));
   });

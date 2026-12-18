@@ -14,7 +14,7 @@ const SIZE_BY_ID = new Map(SIZES.map((size) => [size.id, size]));
 // 에디션 안내문은 화면용 문구다.
 const EDITION_NOTE = {
   unique: '1점만 판매 · +30%', limited2: '기준 (가감 없음)', limited5: '5~9점 · −10%',
-  limited10: '10점 이상 · −20%', open: '수량 미정 · 가감 없음', unknown: '미확정 · 가감 없음',
+  limited10: '10점 이상 · −20%', open: '수량 미정', unknown: '미확정',
 };
 
 export const nf = (value) => Math.trunc(value).toLocaleString('ko-KR');
@@ -82,11 +82,14 @@ export function buildSizes({ getSizeId, onSelect }) {
     button.type = 'button';
     button.dataset.size = size.id;
     button.setAttribute('aria-pressed', 'false');
+    // 가격 줄은 모든 규격 카드에 표시한다. 선택 카드가 아니면 '비교 가격' 라벨을 함께 붙인다.
+    const priceLine = el('span', 'size-price-line');
+    priceLine.append(el('span', 'size-price-tag', '비교 가격'), el('span', 'size-price'));
     button.append(
       el('span', 'size-in', `${size.width}×${size.height}`),
       el('span', 'size-cm', `${cm(size.width)}×${cm(size.height)}cm`),
       el('span', 'size-area-lbl', `${size.areaIn2.toLocaleString('ko-KR')} in²`),
-      el('span', 'size-price'),
+      priceLine,
     );
     button.addEventListener('click', () => onSelect(size.id));
     return button;
@@ -233,7 +236,7 @@ export function buildOptionCards(containerId, items, key, nameOf, metaOf, subOf,
   }));
 }
 
-export const factorText = (factor) => (factor === null ? '가감 없음' : `×${factor.toFixed(2)}`);
+export const factorText = (factor) => (factor === null ? '×1.00 (가감 없음)' : `×${factor.toFixed(2)}`);
 
 /* 난이도는 '미평가'(기본 상태)를 배율 흐름 밖의 칩으로 두고,
    좌측 마이너스 ×0.90 → 가운데 ×1.00 → 우측 플러스 ×1.10·×1.20 순서로 배치한다. */
